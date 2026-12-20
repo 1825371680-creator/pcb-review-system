@@ -1,0 +1,5 @@
+{"ts": "2026-12-19T10:46:04+08:00", "type": "task_created", "revision": 1, "data": {"name": "集成演示 · DeepPCB 00041012"}}
+{"ts": "2026-12-19T10:46:04+08:00", "type": "detection_finished", "revision": 1, "data": {"round": 1, "status": "ok", "reason_code": null, "candidate_count": 34}}
+{"ts": "2026-12-19T10:46:05+08:00", "type": "review_updated", "revision": 2, "data": {"candidate_id": "C0003", "review": {"status": "confirmed", "defect_type": "open", "note": "演示记录，依据公开标注核对该处断路。", "reviewer": "课程演示", "reviewed_at": "2026-12-19T10:46:05+08:00"}}}
+{"ts": "2026-12-19T10:46:06+08:00", "type": "candidate_added", "revision": 3, "data": {"candidate_id": "C0035"}}
+{"ts": "2026-12-19T10:46:07+08:00", "type": "exported", "revision": 3, "data": {"filename": "review_20261219-104605.csv", "rows": 35}}

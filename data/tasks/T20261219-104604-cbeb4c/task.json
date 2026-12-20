@@ -1,0 +1,1163 @@
+{
+  "schema_version": "1.0",
+  "task_id": "T20261219-104604-cbeb4c",
+  "name": "集成演示 · DeepPCB 00041012",
+  "created_at": "2026-12-19T10:46:04+08:00",
+  "updated_at": "2026-12-19T10:46:06+08:00",
+  "revision": 3,
+  "status": "ok",
+  "status_detail": {
+    "reason_code": null,
+    "message": ""
+  },
+  "images": {
+    "template": {
+      "filename": "template.jpg",
+      "width": 640,
+      "height": 640,
+      "sha256": "5eb4cf8a9b01ca119235f64bbf5b4bc6a6948a2f0a062563adfae74f1c41ec9d",
+      "url": "/api/tasks/T20261219-104604-cbeb4c/images/template"
+    },
+    "test": {
+      "filename": "test.jpg",
+      "width": 640,
+      "height": 640,
+      "sha256": "c3ed6911738d1712c06c187650d713711d538be0d139c21a5379ea1e4e15dba0",
+      "url": "/api/tasks/T20261219-104604-cbeb4c/images/test"
+    },
+    "aligned_test_url": "/api/tasks/T20261219-104604-cbeb4c/images/aligned_test",
+    "diff_missing_url": "/api/tasks/T20261219-104604-cbeb4c/images/diff_missing",
+    "diff_extra_url": "/api/tasks/T20261219-104604-cbeb4c/images/diff_extra"
+  },
+  "registration": {
+    "performed": true,
+    "method": "ecc_euclidean",
+    "transform_type": "euclidean",
+    "matrix": [
+      [
+        1.0,
+        -0.000813,
+        1.656315
+      ],
+      [
+        0.000813,
+        1.0,
+        -0.369315
+      ]
+    ],
+    "score": 0.8776,
+    "overlap_ratio": 0.9752
+  },
+  "detection": {
+    "round": 1,
+    "config_hash": "50ef4f4ddab39bf6",
+    "params": {
+      "detect": {
+        "copper_is_bright": false,
+        "diff_threshold": 40.0,
+        "smooth_ksize": 3,
+        "min_area_px": 12,
+        "max_area_px": 4000,
+        "merge_gap_px": 2,
+        "border_margin_px": 4,
+        "polarity_mixed_ratio": 0.2,
+        "close_ksize": 3,
+        "use_illumination_correction": false,
+        "score_weights": [
+          0.4,
+          0.3,
+          0.3
+        ],
+        "max_candidates": 300
+      },
+      "register": {
+        "enabled": true,
+        "highpass_sigma": 8.0,
+        "min_shift_px": 0.5,
+        "max_shift_px": 16.0,
+        "shift_improve_margin": 0.01,
+        "ecc_enabled": true,
+        "ecc_trigger_score": 0.95,
+        "ecc_motion": "euclidean",
+        "ecc_max_iter": 50,
+        "ecc_eps": 0.0001,
+        "ecc_improve_margin": 0.005,
+        "min_score": 0.6,
+        "min_overlap_ratio": 0.8
+      }
+    },
+    "timing_ms": {
+      "total": 125.1,
+      "registration": 116.5,
+      "diff": 4.0,
+      "postprocess": 4.4
+    },
+    "warnings": [],
+    "rounds": [
+      {
+        "round": 1,
+        "config_hash": "50ef4f4ddab39bf6",
+        "params": {
+          "detect": {
+            "copper_is_bright": false,
+            "diff_threshold": 40.0,
+            "smooth_ksize": 3,
+            "min_area_px": 12,
+            "max_area_px": 4000,
+            "merge_gap_px": 2,
+            "border_margin_px": 4,
+            "polarity_mixed_ratio": 0.2,
+            "close_ksize": 3,
+            "use_illumination_correction": false,
+            "score_weights": [
+              0.4,
+              0.3,
+              0.3
+            ],
+            "max_candidates": 300
+          },
+          "register": {
+            "enabled": true,
+            "highpass_sigma": 8.0,
+            "min_shift_px": 0.5,
+            "max_shift_px": 16.0,
+            "shift_improve_margin": 0.01,
+            "ecc_enabled": true,
+            "ecc_trigger_score": 0.95,
+            "ecc_motion": "euclidean",
+            "ecc_max_iter": 50,
+            "ecc_eps": 0.0001,
+            "ecc_improve_margin": 0.005,
+            "min_score": 0.6,
+            "min_overlap_ratio": 0.8
+          }
+        },
+        "proposal_id": null,
+        "changes": {},
+        "finished_at": "2026-12-19T10:46:04+08:00",
+        "status": "ok"
+      }
+    ]
+  },
+  "next_candidate_seq": 36,
+  "candidates": [
+    {
+      "id": "C0001",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 473,
+        "y1": 309,
+        "x2": 488,
+        "y2": 342
+      },
+      "polarity": "extra_copper",
+      "score": 0.9989,
+      "area_px": 281,
+      "mean_abs_diff": 180.2037,
+      "peak_abs_diff": 254.0625,
+      "elongation": 2.6673,
+      "fill_ratio": 0.5677,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0002",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 267,
+        "y1": 356,
+        "x2": 281,
+        "y2": 375
+      },
+      "polarity": "extra_copper",
+      "score": 0.9984,
+      "area_px": 164,
+      "mean_abs_diff": 179.779,
+      "peak_abs_diff": 253.625,
+      "elongation": 1.7307,
+      "fill_ratio": 0.6165,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0003",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 215,
+        "y1": 509,
+        "x2": 244,
+        "y2": 530
+      },
+      "polarity": "mixed",
+      "score": 0.9971,
+      "area_px": 189,
+      "mean_abs_diff": 133.3327,
+      "peak_abs_diff": 252.5,
+      "elongation": 1.4809,
+      "fill_ratio": 0.3103,
+      "flags": [],
+      "review": {
+        "status": "confirmed",
+        "defect_type": "open",
+        "note": "演示记录，依据公开标注核对该处断路。",
+        "reviewer": "课程演示",
+        "reviewed_at": "2026-12-19T10:46:05+08:00"
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:05+08:00"
+    },
+    {
+      "id": "C0004",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 327,
+        "y1": 590,
+        "x2": 346,
+        "y2": 601
+      },
+      "polarity": "missing_copper",
+      "score": 0.9971,
+      "area_px": 130,
+      "mean_abs_diff": 174.575,
+      "peak_abs_diff": 252.5,
+      "elongation": 2.3653,
+      "fill_ratio": 0.622,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0005",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 347,
+        "y1": 402,
+        "x2": 439,
+        "y2": 468
+      },
+      "polarity": "mixed",
+      "score": 0.918,
+      "area_px": 793,
+      "mean_abs_diff": 93.2742,
+      "peak_abs_diff": 254.5,
+      "elongation": 1.8437,
+      "fill_ratio": 0.1306,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0006",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 113,
+        "y1": 622,
+        "x2": 303,
+        "y2": 636
+      },
+      "polarity": "extra_copper",
+      "score": 0.7582,
+      "area_px": 439,
+      "mean_abs_diff": 67.5678,
+      "peak_abs_diff": 169.875,
+      "elongation": 17.9083,
+      "fill_ratio": 0.165,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0007",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 246,
+        "y1": 591,
+        "x2": 304,
+        "y2": 595
+      },
+      "polarity": "extra_copper",
+      "score": 0.7488,
+      "area_px": 129,
+      "mean_abs_diff": 79.8149,
+      "peak_abs_diff": 137.5,
+      "elongation": 19.3451,
+      "fill_ratio": 0.556,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0008",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 202,
+        "y1": 489,
+        "x2": 241,
+        "y2": 516
+      },
+      "polarity": "extra_copper",
+      "score": 0.7428,
+      "area_px": 139,
+      "mean_abs_diff": 76.7221,
+      "peak_abs_diff": 138.5,
+      "elongation": 2.6804,
+      "fill_ratio": 0.132,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0009",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 580,
+        "y1": 590,
+        "x2": 633,
+        "y2": 594
+      },
+      "polarity": "missing_copper",
+      "score": 0.7382,
+      "area_px": 141,
+      "mean_abs_diff": 75.016,
+      "peak_abs_diff": 138.0625,
+      "elongation": 17.3029,
+      "fill_ratio": 0.6651,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0010",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 517,
+        "y1": 590,
+        "x2": 574,
+        "y2": 594
+      },
+      "polarity": "missing_copper",
+      "score": 0.7366,
+      "area_px": 147,
+      "mean_abs_diff": 76.5617,
+      "peak_abs_diff": 133.625,
+      "elongation": 18.6714,
+      "fill_ratio": 0.6447,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0011",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 196,
+        "y1": 591,
+        "x2": 233,
+        "y2": 594
+      },
+      "polarity": "extra_copper",
+      "score": 0.728,
+      "area_px": 72,
+      "mean_abs_diff": 71.0738,
+      "peak_abs_diff": 137.1875,
+      "elongation": 13.8448,
+      "fill_ratio": 0.6486,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0012",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 312,
+        "y1": 623,
+        "x2": 335,
+        "y2": 626
+      },
+      "polarity": "extra_copper",
+      "score": 0.7034,
+      "area_px": 64,
+      "mean_abs_diff": 70.8682,
+      "peak_abs_diff": 116.6875,
+      "elongation": 8.0789,
+      "fill_ratio": 0.9275,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0013",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 388,
+        "y1": 486,
+        "x2": 402,
+        "y2": 496
+      },
+      "polarity": "missing_copper",
+      "score": 0.6961,
+      "area_px": 46,
+      "mean_abs_diff": 67.9538,
+      "peak_abs_diff": 130.5,
+      "elongation": 1.4242,
+      "fill_ratio": 0.3286,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0014",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 580,
+        "y1": 622,
+        "x2": 603,
+        "y2": 625
+      },
+      "polarity": "missing_copper",
+      "score": 0.6728,
+      "area_px": 65,
+      "mean_abs_diff": 58.4692,
+      "peak_abs_diff": 115.4375,
+      "elongation": 8.0244,
+      "fill_ratio": 0.942,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0015",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 45,
+        "y1": 58,
+        "x2": 97,
+        "y2": 157
+      },
+      "polarity": "mixed",
+      "score": 0.652,
+      "area_px": 293,
+      "mean_abs_diff": 58.01,
+      "peak_abs_diff": 98.625,
+      "elongation": 3.1278,
+      "fill_ratio": 0.0569,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0016",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 111,
+        "y1": 154,
+        "x2": 148,
+        "y2": 165
+      },
+      "polarity": "mixed",
+      "score": 0.6495,
+      "area_px": 109,
+      "mean_abs_diff": 58.6101,
+      "peak_abs_diff": 95.3125,
+      "elongation": 3.5174,
+      "fill_ratio": 0.2678,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0017",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 46,
+        "y1": 162,
+        "x2": 66,
+        "y2": 261
+      },
+      "polarity": "mixed",
+      "score": 0.648,
+      "area_px": 250,
+      "mean_abs_diff": 52.0552,
+      "peak_abs_diff": 107.125,
+      "elongation": 9.8071,
+      "fill_ratio": 0.1263,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0018",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 382,
+        "y1": 590,
+        "x2": 395,
+        "y2": 593
+      },
+      "polarity": "missing_copper",
+      "score": 0.6297,
+      "area_px": 39,
+      "mean_abs_diff": 69.9792,
+      "peak_abs_diff": 119.5625,
+      "elongation": 4.5826,
+      "fill_ratio": 1.0,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0019",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 499,
+        "y1": 590,
+        "x2": 510,
+        "y2": 593
+      },
+      "polarity": "missing_copper",
+      "score": 0.6119,
+      "area_px": 32,
+      "mean_abs_diff": 82.1855,
+      "peak_abs_diff": 129.75,
+      "elongation": 3.8181,
+      "fill_ratio": 0.9697,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0020",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 365,
+        "y1": 474,
+        "x2": 383,
+        "y2": 494
+      },
+      "polarity": "missing_copper",
+      "score": 0.5371,
+      "area_px": 38,
+      "mean_abs_diff": 52.5033,
+      "peak_abs_diff": 82.8125,
+      "elongation": 3.5878,
+      "fill_ratio": 0.1056,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0021",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 250,
+        "y1": 47,
+        "x2": 268,
+        "y2": 54
+      },
+      "polarity": "extra_copper",
+      "score": 0.5007,
+      "area_px": 28,
+      "mean_abs_diff": 61.1339,
+      "peak_abs_diff": 105.5,
+      "elongation": 5.0411,
+      "fill_ratio": 0.2222,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0022",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 355,
+        "y1": 591,
+        "x2": 374,
+        "y2": 594
+      },
+      "polarity": "missing_copper",
+      "score": 0.491,
+      "area_px": 26,
+      "mean_abs_diff": 57.2692,
+      "peak_abs_diff": 119.125,
+      "elongation": 7.6696,
+      "fill_ratio": 0.4561,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0023",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 440,
+        "y1": 590,
+        "x2": 451,
+        "y2": 593
+      },
+      "polarity": "missing_copper",
+      "score": 0.4698,
+      "area_px": 20,
+      "mean_abs_diff": 66.325,
+      "peak_abs_diff": 125.5625,
+      "elongation": 3.8586,
+      "fill_ratio": 0.6061,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0024",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 522,
+        "y1": 622,
+        "x2": 534,
+        "y2": 625
+      },
+      "polarity": "missing_copper",
+      "score": 0.4519,
+      "area_px": 20,
+      "mean_abs_diff": 62.025,
+      "peak_abs_diff": 118.875,
+      "elongation": 5.367,
+      "fill_ratio": 0.5556,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0025",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 385,
+        "y1": 623,
+        "x2": 390,
+        "y2": 626
+      },
+      "polarity": "extra_copper",
+      "score": 0.43,
+      "area_px": 14,
+      "mean_abs_diff": 73.4107,
+      "peak_abs_diff": 120.0625,
+      "elongation": 1.7322,
+      "fill_ratio": 0.9333,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0026",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 561,
+        "y1": 621,
+        "x2": 574,
+        "y2": 624
+      },
+      "polarity": "missing_copper",
+      "score": 0.388,
+      "area_px": 16,
+      "mean_abs_diff": 54.9336,
+      "peak_abs_diff": 107.0,
+      "elongation": 7.2054,
+      "fill_ratio": 0.4103,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0027",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 617,
+        "y1": 621,
+        "x2": 631,
+        "y2": 625
+      },
+      "polarity": "missing_copper",
+      "score": 0.3799,
+      "area_px": 12,
+      "mean_abs_diff": 66.3542,
+      "peak_abs_diff": 105.6875,
+      "elongation": 7.7504,
+      "fill_ratio": 0.2143,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0028",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 267,
+        "y1": 30,
+        "x2": 276,
+        "y2": 43
+      },
+      "polarity": "mixed",
+      "score": 0.3771,
+      "area_px": 16,
+      "mean_abs_diff": 59.2695,
+      "peak_abs_diff": 89.125,
+      "elongation": 6.9769,
+      "fill_ratio": 0.1368,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0029",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 77,
+        "y1": 613,
+        "x2": 87,
+        "y2": 627
+      },
+      "polarity": "missing_copper",
+      "score": 0.3616,
+      "area_px": 17,
+      "mean_abs_diff": 55.5257,
+      "peak_abs_diff": 76.3125,
+      "elongation": 4.9785,
+      "fill_ratio": 0.1214,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0030",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 274,
+        "y1": 17,
+        "x2": 284,
+        "y2": 50
+      },
+      "polarity": "mixed",
+      "score": 0.361,
+      "area_px": 21,
+      "mean_abs_diff": 47.122,
+      "peak_abs_diff": 64.1875,
+      "elongation": 4.0238,
+      "fill_ratio": 0.0636,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0031",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 71,
+        "y1": 162,
+        "x2": 77,
+        "y2": 165
+      },
+      "polarity": "extra_copper",
+      "score": 0.358,
+      "area_px": 14,
+      "mean_abs_diff": 58.9018,
+      "peak_abs_diff": 87.8125,
+      "elongation": 2.1239,
+      "fill_ratio": 0.7778,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0032",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 403,
+        "y1": 479,
+        "x2": 425,
+        "y2": 490
+      },
+      "polarity": "mixed",
+      "score": 0.3174,
+      "area_px": 15,
+      "mean_abs_diff": 50.4292,
+      "peak_abs_diff": 63.0625,
+      "elongation": 2.0121,
+      "fill_ratio": 0.062,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0033",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 171,
+        "y1": 591,
+        "x2": 178,
+        "y2": 593
+      },
+      "polarity": "extra_copper",
+      "score": 0.3106,
+      "area_px": 12,
+      "mean_abs_diff": 48.7135,
+      "peak_abs_diff": 81.9375,
+      "elongation": 3.6095,
+      "fill_ratio": 0.8571,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0034",
+      "source": "algorithm",
+      "round": 1,
+      "active": true,
+      "bbox": {
+        "x1": 243,
+        "y1": 25,
+        "x2": 246,
+        "y2": 41
+      },
+      "polarity": "mixed",
+      "score": 0.2984,
+      "area_px": 12,
+      "mean_abs_diff": 44.0729,
+      "peak_abs_diff": 80.875,
+      "elongation": 10.4066,
+      "fill_ratio": 0.25,
+      "flags": [],
+      "review": {
+        "status": "pending",
+        "defect_type": null,
+        "note": "",
+        "reviewer": "",
+        "reviewed_at": null
+      },
+      "created_at": "2026-12-19T10:46:04+08:00",
+      "updated_at": "2026-12-19T10:46:04+08:00"
+    },
+    {
+      "id": "C0035",
+      "source": "manual",
+      "round": null,
+      "active": true,
+      "bbox": {
+        "x1": 343,
+        "y1": 428,
+        "x2": 391,
+        "y2": 455
+      },
+      "polarity": "unknown",
+      "score": null,
+      "area_px": null,
+      "mean_abs_diff": null,
+      "peak_abs_diff": null,
+      "elongation": null,
+      "fill_ratio": null,
+      "flags": [],
+      "review": {
+        "status": "confirmed",
+        "defect_type": "short",
+        "note": "演示补录，参照公开标注圈选短路区域。",
+        "reviewer": "课程演示",
+        "reviewed_at": "2026-12-19T10:46:06+08:00"
+      },
+      "created_at": "2026-12-19T10:46:06+08:00",
+      "updated_at": "2026-12-19T10:46:06+08:00"
+    }
+  ],
+  "calibration": {
+    "proposals": []
+  }
+}

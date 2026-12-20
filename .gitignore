@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.egg-info/
+
+# Runtime data (do not commit user uploads, exports or tests)
+data/tasks/*
+!data/tasks/T20261219-104604-cbeb4c/
+# data/eval 存放随本版交付的可复查基线。
+data-mock/
+*.tmp
+
+# Local editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

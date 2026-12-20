@@ -1,0 +1,117 @@
+{
+  "schema_version": "1.0",
+  "generated_at": "2026-12-19T10:40:10+08:00",
+  "split": "dev",
+  "samples": [
+    {
+      "sample_id": "s01",
+      "title": "样例-01 断路",
+      "category": "defect",
+      "description": "待检图含断路类缺陷；算法应检出至少一个缺铜候选，供在双图中查看并确认。",
+      "attribution": "DeepPCB 00041012（研究用途）",
+      "template": "s01/template.jpg",
+      "test": "s01/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "s02",
+      "title": "样例-02 短路",
+      "category": "defect",
+      "description": "待检图含短路类缺陷；算法应检出至少一个多余铜候选，供在双图中查看并确认。",
+      "attribution": "DeepPCB 00041008（研究用途）",
+      "template": "s02/template.jpg",
+      "test": "s02/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "s03",
+      "title": "样例-03 鼠咬/针孔",
+      "category": "defect",
+      "description": "待检图含针孔类缺陷；算法应检出至少一个缺铜候选，供在双图中查看并确认。",
+      "attribution": "DeepPCB 00041044（研究用途）",
+      "template": "s03/template.jpg",
+      "test": "s03/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "s04",
+      "title": "样例-04 毛刺/余铜",
+      "category": "defect",
+      "description": "待检图含毛刺类缺陷；算法应检出至少一个多余铜候选，供在双图中查看并确认。",
+      "attribution": "DeepPCB 00041011（研究用途）",
+      "template": "s04/template.jpg",
+      "test": "s04/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "s05",
+      "title": "样例-05 多缺陷",
+      "category": "defect",
+      "description": "该图对含 8 个 GT 缺陷；算法应给出多个候选，用于演示候选列表与筛选。",
+      "attribution": "DeepPCB 00041036（研究用途）",
+      "template": "s05/template.jpg",
+      "test": "s05/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "s06",
+      "title": "样例-06 混合极性",
+      "category": "defect",
+      "description": "GT 同时包含缺铜类与多余铜类缺陷；叠加层应按极性区分。",
+      "attribution": "DeepPCB 00041008（研究用途）",
+      "template": "s06/template.jpg",
+      "test": "s06/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "s07",
+      "title": "样例-07 零候选",
+      "category": "zero",
+      "description": "模板图与待检图完全相同；算法应返回 no_candidate，而不是 registration_failed。",
+      "attribution": "DeepPCB 00041000（模板自比对，研究用途）",
+      "template": "s07/template.jpg",
+      "test": "s07/test.jpg",
+      "expected_status": "no_candidate",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "s08",
+      "title": "样例-08 错配图对",
+      "category": "regfail",
+      "description": "模板来自图对 20085176，待检来自不同图对 13000169；图对不匹配，算法应返回 registration_failed，且不输出候选。",
+      "attribution": "DeepPCB 20085176 模板 + 13000169 待检（研究用途）",
+      "template": "s08/template.jpg",
+      "test": "s08/test.jpg",
+      "expected_status": "registration_failed",
+      "expected_reason": "LOW_SHIFT_OVERFLOW"
+    },
+    {
+      "sample_id": "s09",
+      "title": "样例-09 大幅偏移",
+      "category": "regfail",
+      "description": "同一图对的待检图水平平移 80 px；算法应检测到超限偏移并返回 registration_failed。",
+      "attribution": "DeepPCB 00041000（待检图平移 80px，研究用途）",
+      "template": "s09/template.jpg",
+      "test": "s09/test.png",
+      "expected_status": "registration_failed",
+      "expected_reason": "LOW_SHIFT_OVERFLOW"
+    },
+    {
+      "sample_id": "s10",
+      "title": "样例-10 漏检补框",
+      "category": "defect",
+      "description": "该图对有已知未被算法框出的针孔缺陷（漏检）；可用于演示人工补框。",
+      "attribution": "DeepPCB 00041008（研究用途）",
+      "template": "s10/template.jpg",
+      "test": "s10/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    }
+  ]
+}
