@@ -304,7 +304,25 @@ Cache-Control: no-store
 curl -sS -o review.csv "http://127.0.0.1:8000/api/tasks/<task_id>/export.csv"
 ```
 
-### 3.12 `POST /api/tasks/{task_id}/calibration/propose`（P1）
+### 3.12 `POST /api/tasks/{task_id}/save-sample`
+
+将任务保存的模板图、待检原图复制到 `data/samples/<sample_id>/`，并原子更新 `data/samples/index.json`。不改动任务复核记录或 revision。
+
+请求字段为 `title`（必填，1–30 字）、`category`（`defect` / `zero` / `regfail`）和可选 `description`（最多 200 字）。
+响应为 `201 {"sample": {"sample_id", "title", "category", "description", "attribution"}}`。任务状态为 `error` 时返回 `400 SAMPLE_INVALID`。若模板图与待检图的原始文件内容都与已有样例相同，返回 `409 SAMPLE_ALREADY_EXISTS`，并且不会新增文件或索引项。
+保存后的样例会立即出现在 `GET /api/samples` 中，并可通过 `POST /api/tasks/from-sample` 再次创建检查任务。
+
+```bash
+curl -sS -X POST "http://127.0.0.1:8000/api/tasks/<task_id>/save-sample" \
+  -H "Content-Type: application/json" \
+  -d '{"title":"PCB 新样例","category":"defect","description":"现场采集图对"}'
+```
+
+### 3.13 `DELETE /api/samples/{sample_id}`
+
+从内置样例索引移除指定样例。删除后会清理不再被其他样例引用的图片文件，已创建的检查任务不受影响。成功返回 `200 {"deleted":{"sample_id":"...","title":"..."}}`，样例不存在时返回 `404 SAMPLE_NOT_FOUND`。
+
+### 3.14 `POST /api/tasks/{task_id}/calibration/propose`（P1）
 
 请求 `{"expected_revision": 5}`（字段可省略）。任务锁内：revision → 读现有提案数 → 调
 `detector.propose_calibration(候选副本, 检测参数副本, calibration_cfg)` → 补齐/覆盖后端字段：
@@ -331,7 +349,7 @@ curl -sS -X POST "http://127.0.0.1:8000/api/tasks/<task_id>/calibration/propose"
   -H "Content-Type: application/json" -d "{\"expected_revision\":5}"
 ```
 
-### 3.13 `POST /api/tasks/{task_id}/rescreen`（P1）
+### 3.15 `POST /api/tasks/{task_id}/rescreen`（P1）
 
 请求 `{"expected_revision": 6, "proposal_id": "P-1"}`。在任务锁内处理：
 

@@ -20,6 +20,7 @@ from .schemas import (
     FromSampleRequest,
     RescreenRequest,
     RevisionRequest,
+    SaveSampleRequest,
 )
 from .tasks import Settings, TaskService
 
@@ -141,9 +142,18 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
     def samples() -> dict[str, Any]:
         return {"samples": service.list_samples()}
 
+    @api.delete("/samples/{sample_id}")
+    def delete_sample(sample_id: str) -> dict[str, Any]:
+        return {"deleted": service.delete_sample(sample_id)}
+
     @api.post("/tasks/from-sample", status_code=201)
     def create_from_sample(req: FromSampleRequest) -> dict[str, Any]:
         return service.create_from_sample(req.sample_id)
+
+    @api.post("/tasks/{task_id}/save-sample", status_code=201)
+    def save_task_as_sample(task_id: str, req: SaveSampleRequest) -> dict[str, Any]:
+        sample = service.save_task_as_sample(task_id, req.title, req.category, req.description)
+        return {"sample": sample}
 
     @api.post("/tasks", status_code=201)
     async def create_task(

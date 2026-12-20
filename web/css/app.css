@@ -48,3 +48,26 @@ body.space-pan .canvas-wrap canvas:active{cursor:grabbing!important}
 
 /* 任务状态控制可用操作，hidden 优先于工作台的网格布局。 */
 [hidden] { display: none !important; }
+
+.review-validation{margin:10px 0 6px;font-weight:650;border-color:#ffaaa0;background:#fff0ed;}
+
+.calibration.calibration{padding-top:0;}
+.calibration-summary{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;padding:11px 12px;cursor:pointer;list-style:none;border:1px solid #d0d7de;border-radius:6px;background:#f6f8fa;color:#24292f;}
+.calibration-summary::-webkit-details-marker{display:none;}
+.calibration-summary::before{content:"＋";color:#57606a;font-size:13px;line-height:1;}
+.calibration[open] .calibration-summary::before{content:"−";}
+.calibration-summary b{font-size:12px;}
+.calibration-summary-hint{color:#656d76;font-size:11px;font-weight:400;}
+.calibration-content{padding:10px 2px 0;}
+.calibration-content p{margin:8px 0 10px;}
+
+.sample-actions{display:flex;align-items:center;gap:7px;flex:none;}
+.sample-delete{padding:8px 11px;border:1px solid #d8c7c4;background:#fff;color:#8a3a32;font-size:11px;}
+.sample-delete:hover:not(:disabled){background:#fff1ef;border-color:#cf8c83;}
+@media(max-width:720px){.sample-actions{width:100%;}.sample-actions .btn:first-child{flex:1;}}
+.sample-delete-overlay{z-index:30;}
+.sample-delete-card{border:1px solid #e4b2ac;}
+.sample-delete-warning{margin:16px 0 8px;padding:13px 14px;border:1px solid #e8a39a;border-radius:8px;background:#fff0ed;color:#9f2f26;font-size:15px;font-weight:750;}
+.sample-delete-confirm{padding:9px 13px;border:1px solid #aa3028;border-radius:8px;background:#b83a31;color:#fff;font-weight:700;}
+.sample-delete-confirm:hover:not(:disabled){background:#962d26;}
+.sample-delete-confirm:focus-visible,.sample-delete-overlay button:focus-visible{outline:3px solid #b83a3155;outline-offset:2px;}

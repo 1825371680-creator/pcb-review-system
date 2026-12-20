@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
 import logging
 import os
 import secrets
@@ -194,6 +195,7 @@ class TaskService:
         self._clock = clock or (lambda: datetime.now().astimezone())
         self._locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
+        self._samples_lock = threading.Lock()
         self._calibration_cfg: dict[str, Any] = copy.deepcopy(DEFAULT_CALIBRATION)
         self._limits: dict[str, Any] = copy.deepcopy(DEFAULT_LIMITS)
         # P1 的 calibration 段在服务初始化时读取；读取失败时退回架构书默认值。
@@ -646,6 +648,192 @@ class TaskService:
                 "attribution": s.get("attribution", ""),
             })
         return result
+
+    def save_task_as_sample(self, task_id: str, title: str, category: str,
+                            description: str = "") -> dict[str, Any]:
+        """将任务原始图像保存为内置样例，并原子更新样例索引。"""
+        title = str(title or "").strip()
+        description = str(description or "").strip()
+        if not title or len(title) > 30:
+            raise ServiceError("SAMPLE_INVALID", 400, "样例名称不能为空且不能超过 30 个字")
+        if category not in {"defect", "zero", "regfail"}:
+            raise ServiceError("SAMPLE_INVALID", 400, "样例分类无效")
+        if len(description) > 200:
+            raise ServiceError("SAMPLE_INVALID", 400, "样例说明不能超过 200 个字")
+
+        lock = self._acquire(task_id)
+        try:
+            task = self.store.read_task(task_id)
+            status = task.get("status")
+            if status not in {"ok", "no_candidate", "registration_failed"}:
+                raise ServiceError("SAMPLE_INVALID", 400, "检测出错的任务不能保存为内置样例")
+            originals: dict[str, tuple[bytes, str]] = {}
+            try:
+                for which in ("template", "test"):
+                    source = self.store.original_path(task_id, which)
+                    originals[which] = (source.read_bytes(), source.suffix.lower())
+            except OSError as exc:
+                raise ServiceError("SAMPLE_INVALID", 400, "任务原始图像不存在或无法读取") from exc
+
+            with self._samples_lock:
+                samples_dir = self.settings.samples_dir
+                index_path = samples_dir / "index.json"
+                try:
+                    index = self.store_json(index_path)
+                except FileNotFoundError:
+                    index = {"schema_version": "1.0", "split": "user", "samples": []}
+                except (ValueError, OSError) as exc:
+                    logger.error("读取样例索引失败: %s", type(exc).__name__)
+                    raise ServiceError("INTERNAL_ERROR", 500, "样例索引无法读取") from exc
+                if not isinstance(index, dict) or not isinstance(index.get("samples"), list):
+                    raise ServiceError("INTERNAL_ERROR", 500, "样例索引格式无效")
+
+                for existing in index["samples"]:
+                    if not isinstance(existing, dict):
+                        continue
+                    existing_payloads: dict[str, bytes] = {}
+                    try:
+                        for which in ("template", "test"):
+                            raw_path = existing.get(which)
+                            if not isinstance(raw_path, str) or not raw_path:
+                                raise FileNotFoundError
+                            relative = PurePosixPath(raw_path.replace("\\", "/"))
+                            if relative.is_absolute() or ".." in relative.parts:
+                                raise FileNotFoundError
+                            target = (samples_dir / Path(*relative.parts)).resolve()
+                            target.relative_to(samples_dir.resolve())
+                            existing_payloads[which] = target.read_bytes()
+                    except (OSError, ValueError):
+                        continue
+                    if all(existing_payloads[which] == originals[which][0]
+                           for which in ("template", "test")):
+                        raise ServiceError(
+                            "SAMPLE_ALREADY_EXISTS", 409,
+                            "这组模板图和待检图已经存在于内置样例中",
+                            {"sample_id": existing.get("sample_id", "")},
+                        )
+
+                sample_id = "u" + secrets.token_hex(4)
+                while any(isinstance(item, dict) and item.get("sample_id") == sample_id
+                          for item in index["samples"]):
+                    sample_id = "u" + secrets.token_hex(4)
+                sample_dir = samples_dir / sample_id
+                samples_dir.mkdir(parents=True, exist_ok=True)
+                sample_dir.mkdir()
+                try:
+                    paths: dict[str, str] = {}
+                    for which, (payload, ext) in originals.items():
+                        filename = f"{which}{ext}"
+                        (sample_dir / filename).write_bytes(payload)
+                        paths[which] = f"{sample_id}/{filename}"
+                    sample = {
+                        "sample_id": sample_id,
+                        "title": title,
+                        "category": category,
+                        "description": description,
+                        "attribution": "用户保存",
+                        "template": paths["template"],
+                        "test": paths["test"],
+                        "expected_status": status,
+                        "expected_reason": task.get("status_detail", {}).get("reason_code"),
+                    }
+                    updated = copy.deepcopy(index)
+                    updated["samples"].append(sample)
+                    updated["generated_at"] = self._now_text(index.get("generated_at"))
+                    temporary = samples_dir / f".index-{secrets.token_hex(4)}.tmp"
+                    try:
+                        text = json.dumps(updated, ensure_ascii=False, indent=2) + "\n"
+                        with open(temporary, "w", encoding="utf-8", newline="\n") as fh:
+                            fh.write(text)
+                            fh.flush()
+                            os.fsync(fh.fileno())
+                        os.replace(temporary, index_path)
+                    finally:
+                        temporary.unlink(missing_ok=True)
+                except BaseException:
+                    shutil.rmtree(sample_dir, ignore_errors=True)
+                    raise
+            return {key: sample[key] for key in
+                    ("sample_id", "title", "category", "description", "attribution")}
+        finally:
+            lock.release()
+
+    def delete_sample(self, sample_id: str) -> dict[str, str]:
+        """从内置样例索引移除样例，并清理未被其他样例引用的图像文件。"""
+        if not isinstance(sample_id, str) or not sample_id.strip():
+            raise ServiceError("SAMPLE_NOT_FOUND", 404, "样例不存在")
+        with self._samples_lock:
+            samples_dir = self.settings.samples_dir
+            index_path = samples_dir / "index.json"
+            try:
+                index = self.store_json(index_path)
+            except FileNotFoundError as exc:
+                raise ServiceError("SAMPLE_NOT_FOUND", 404, "样例不存在") from exc
+            except (ValueError, OSError) as exc:
+                logger.error("读取样例索引失败: %s", type(exc).__name__)
+                raise ServiceError("INTERNAL_ERROR", 500, "样例索引无法读取") from exc
+            if not isinstance(index, dict) or not isinstance(index.get("samples"), list):
+                raise ServiceError("INTERNAL_ERROR", 500, "样例索引格式无效")
+            samples = index["samples"]
+            sample = next((item for item in samples
+                           if isinstance(item, dict) and item.get("sample_id") == sample_id), None)
+            if sample is None:
+                raise ServiceError("SAMPLE_NOT_FOUND", 404, "样例不存在", {"sample_id": sample_id})
+
+            removed_paths: set[Path] = set()
+            for which in ("template", "test"):
+                raw_path = sample.get(which)
+                if not isinstance(raw_path, str) or not raw_path:
+                    continue
+                relative = PurePosixPath(raw_path.replace("\\", "/"))
+                if relative.is_absolute() or ".." in relative.parts:
+                    continue
+                path = (samples_dir / Path(*relative.parts)).resolve()
+                try:
+                    path.relative_to(samples_dir.resolve())
+                except ValueError:
+                    continue
+                removed_paths.add(path)
+
+            updated = copy.deepcopy(index)
+            updated["samples"] = [item for item in samples
+                                  if not (isinstance(item, dict) and item.get("sample_id") == sample_id)]
+            updated["generated_at"] = self._now_text(index.get("generated_at"))
+            temporary = samples_dir / f".index-{secrets.token_hex(4)}.tmp"
+            try:
+                text = json.dumps(updated, ensure_ascii=False, indent=2) + "\n"
+                with open(temporary, "w", encoding="utf-8", newline="\n") as fh:
+                    fh.write(text)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(temporary, index_path)
+            finally:
+                temporary.unlink(missing_ok=True)
+
+            referenced: set[Path] = set()
+            for item in updated["samples"]:
+                if not isinstance(item, dict):
+                    continue
+                for which in ("template", "test"):
+                    raw_path = item.get(which)
+                    if not isinstance(raw_path, str) or not raw_path:
+                        continue
+                    relative = PurePosixPath(raw_path.replace("\\", "/"))
+                    if relative.is_absolute() or ".." in relative.parts:
+                        continue
+                    path = (samples_dir / Path(*relative.parts)).resolve()
+                    try:
+                        path.relative_to(samples_dir.resolve())
+                    except ValueError:
+                        continue
+                    referenced.add(path)
+            for path in removed_paths - referenced:
+                try:
+                    path.unlink(missing_ok=True)
+                    path.parent.rmdir()
+                except OSError:
+                    pass
+            return {"sample_id": sample_id, "title": str(sample.get("title", ""))}
 
     def health(self) -> dict[str, Any]:
         config_hash_value = ""

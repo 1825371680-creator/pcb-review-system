@@ -48,6 +48,12 @@ class FromSampleRequest(BaseModel):
     sample_id: str
 
 
+class SaveSampleRequest(BaseModel):
+    title: str
+    category: Literal["defect", "zero", "regfail"]
+    description: str = ""
+
+
 class RevisionRequest(BaseModel):
     expected_revision: int | None = None
 

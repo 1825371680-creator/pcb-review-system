@@ -120,6 +120,42 @@ def test_name_fallbacks_truncation_and_explicit_name(client, make_upload):
     assert task["name"] == "未命名任务"
 
 
+def test_save_uploaded_task_as_builtin_sample(client, make_upload, tmp_path):
+    template, test = make_png(seed=501), make_png(seed=502)
+    created_task = make_upload(client, template, test, template_name="template.PNG",
+                               test_name="board.png", name="保存测试样例")
+    assert created_task.status_code == 201, created_task.text
+    task = created_task.json()
+    response = client.post(f"/api/tasks/{task['task_id']}/save-sample", json={
+        "title": "用户样例", "category": "defect", "description": "新上传的图对",
+    })
+    assert response.status_code == 201, response.text
+    sample = response.json()["sample"]
+    assert sample["title"] == "用户样例"
+    assert sample["category"] == "defect"
+    assert client.get("/api/samples").json()["samples"] == [sample]
+
+    samples_dir = tmp_path / "data" / "samples"
+    assert (samples_dir / sample["sample_id"] / "template.png").read_bytes() == template
+    assert (samples_dir / sample["sample_id"] / "test.png").read_bytes() == test
+    created = client.post("/api/tasks/from-sample", json={"sample_id": sample["sample_id"]})
+    assert created.status_code == 201, created.text
+    assert created.json()["name"] == "用户样例"
+    duplicate = client.post(f"/api/tasks/{created.json()['task_id']}/save-sample", json={
+        "title": "重复样例", "category": "defect",
+    })
+    assert duplicate.status_code == 409
+    assert duplicate.json()["error"]["code"] == "SAMPLE_ALREADY_EXISTS"
+    assert len(client.get("/api/samples").json()["samples"]) == 1
+    deleted = client.delete(f"/api/samples/{sample['sample_id']}")
+    assert deleted.status_code == 200, deleted.text
+    assert deleted.json()["deleted"]["sample_id"] == sample["sample_id"]
+    assert client.get("/api/samples").json()["samples"] == []
+    assert not (samples_dir / sample["sample_id"]).exists()
+    missing = client.delete(f"/api/samples/{sample['sample_id']}")
+    assert missing.status_code == 404
+
+
 def test_c2_get_task_and_all_images_bytes(client, make_upload):
     png_t, png_x = make_png(seed=31), make_png(seed=32)
     created = make_upload(client, png_t, png_x, name="图像测试").json()

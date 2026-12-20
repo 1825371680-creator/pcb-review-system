@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-19T10:40:10+08:00",
+  "generated_at": "2026-12-20T11:26:03+08:00",
   "split": "dev",
   "samples": [
     {
@@ -110,6 +110,17 @@
       "attribution": "DeepPCB 00041008（研究用途）",
       "template": "s10/template.jpg",
       "test": "s10/test.jpg",
+      "expected_status": "ok",
+      "expected_reason": null
+    },
+    {
+      "sample_id": "uc96afa59",
+      "title": "hello",
+      "category": "zero",
+      "description": "没啥可说的",
+      "attribution": "用户保存",
+      "template": "uc96afa59/template.png",
+      "test": "uc96afa59/test.png",
       "expected_status": "ok",
       "expected_reason": null
     }
