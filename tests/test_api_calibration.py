@@ -474,7 +474,8 @@ def test_real_pcbvision_propose_and_rescreen_end_to_end(real_client, make_upload
     H = W = 220
     tpl = np.full((H, W), 35, dtype=np.uint8)
     tpl[25:70, 25:80] = 205   # 高对比缺铜目标区
-    tpl[110:150, 30:80] = 90  # 低对比缺铜目标区（模板为较暗铜）
+    tpl[110:150, 30:80] = 145  # 跨越铜/背景分界，反差仍为 55
+    tpl[148:173, 161:195] = 100  # 低对比多余铜的基板区域
     cv2_rect = __import__("cv2").rectangle
     cv2_rect(tpl, (120, 25), (190, 40), 205, -1)
     cv2_rect(tpl, (130, 60), (145, 170), 205, -1)
@@ -483,9 +484,9 @@ def test_real_pcbvision_propose_and_rescreen_end_to_end(real_client, make_upload
     tpl[175:200, 120:160] = 135  # 中对比缺铜目标区（保持待复核）
     test = tpl.copy()
     test[40:55, 45:60] = 35    # 高对比缺铜，峰值 170
-    test[120:135, 45:60] = 35  # 低对比缺铜，峰值 55
+    test[120:135, 45:60] = 90  # 低对比缺铜，峰值 55
     test[180:195, 127:147] = 35  # 中对比缺铜，峰值 100
-    test[152:168, 168:188] = 90  # 低对比多余铜，峰值 55
+    test[152:168, 168:188] = 155  # 低对比多余铜，峰值 55
     import cv2
     ok1, b1 = cv2.imencode(".png", 255 - tpl)
     ok2, b2 = cv2.imencode(".png", 255 - test)

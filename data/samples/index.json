@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "generated_at": "2026-12-20T11:26:03+08:00",
+  "generated_at": "2026-12-19T10:40:10+08:00",
   "split": "dev",
   "samples": [
     {
@@ -104,23 +104,12 @@
     },
     {
       "sample_id": "s10",
-      "title": "样例-10 漏检补框",
+      "title": "样例-10 针孔复核",
       "category": "defect",
-      "description": "该图对有已知未被算法框出的针孔缺陷（漏检）；可用于演示人工补框。",
+      "description": "初版曾漏掉这处针孔。使用默认配置新建任务，选择 C0003，打开缺铜叠加层核对实际差异。",
       "attribution": "DeepPCB 00041008（研究用途）",
       "template": "s10/template.jpg",
       "test": "s10/test.jpg",
-      "expected_status": "ok",
-      "expected_reason": null
-    },
-    {
-      "sample_id": "uc96afa59",
-      "title": "hello",
-      "category": "zero",
-      "description": "没啥可说的",
-      "attribution": "用户保存",
-      "template": "uc96afa59/template.png",
-      "test": "uc96afa59/test.png",
       "expected_status": "ok",
       "expected_reason": null
     }

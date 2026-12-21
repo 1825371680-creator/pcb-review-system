@@ -2,13 +2,20 @@
 # 字段语义见 docs/00-项目架构书-v1.0.md 第 6.2 节
 
 [detect]
+candidate_method = "topology_v1"
+# 可在新建任务时启用孤立微点提示。正式评测关闭此实验分支。
+micro_hints = false
+copper_threshold = 128
+edge_tolerance_px = 4
+context_padding_px = 14
+min_review_side_px = 36
 # DeepPCB 开发集的缺铜区域在待检图中更亮，见 docs/DATA_NOTES.md 第 8 节。
 copper_is_bright = false
 diff_threshold = 40.0
 smooth_ksize = 3
-min_area_px = 12
+min_area_px = 4
 max_area_px = 4000
-merge_gap_px = 2
+merge_gap_px = 1
 border_margin_px = 4
 polarity_mixed_ratio = 0.20
 close_ksize = 3
@@ -17,6 +24,9 @@ score_weights = [0.4, 0.3, 0.3]
 max_candidates = 300
 
 [register]
+# 半分辨率求 ECC，使用全分辨率验收。低相位响应超限时须再验证局部匹配。
+ecc_downscale = 2
+min_phase_response = 0.30
 enabled = true
 highpass_sigma = 8.0
 min_shift_px = 0.5

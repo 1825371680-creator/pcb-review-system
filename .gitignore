@@ -17,3 +17,6 @@ data-mock/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local runtime logs
+*.log

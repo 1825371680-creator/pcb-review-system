@@ -22,6 +22,51 @@ from evaluate import (
 from pcbdata import GTBox, Pair
 
 
+def test_clean_controls_replace_half_open_boxes_and_count_gates(monkeypatch):
+    import evaluate
+    t = np.arange(64, dtype=np.uint8).reshape(8, 8)
+    p = np.full_like(t, 220)
+    pair = Pair("1", Path("t"), Path("p"), (GTBox(2, 1, 5, 6, 1, "open"),))
+    monkeypatch.setattr(evaluate, "load_image", lambda path: t if path == Path("t") else p)
+    states = iter([("ok", [object()]), ("registration_failed", [])])
+
+    def detect(template, reconstructed, cfg):
+        expected = p.copy()
+        expected[1:6, 2:5] = t[1:6, 2:5]
+        np.testing.assert_array_equal(reconstructed, expected)
+        assert np.all(p == 220)
+        status, candidates = next(states)
+        return SimpleNamespace(status=status, candidates=candidates)
+
+    monkeypatch.setattr(evaluate, "detect_pair", detect)
+    result = evaluate.clean_set_eval([pair, pair], None)
+    assert result["status_counts"] == {"ok": 1, "registration_failed": 1}
+    assert result["candidates_per_image"] == .5 and result["candidates_per_registered_image"] == 1
+
+
+def test_auxiliary_cli_sets_use_selected_split_and_limit(monkeypatch, tmp_path):
+    import evaluate
+    pairs = [SimpleNamespace(split=s, pair_id=i) for i, s in enumerate(["dev", "test", "test"])]
+    monkeypatch.setattr(evaluate, "load_deeppcb", lambda p: pairs)
+    monkeypatch.setattr(evaluate, "assign_splits", lambda p, root: p)
+    calls = []
+
+    def aux(selected, *args, **kwargs):
+        calls.append(selected)
+        return {}
+
+    monkeypatch.setattr(evaluate, "run_main_evaluation", lambda *a, **k: ({}, [], []))
+    for name in ("gate_negatives", "shift_set_eval", "clean_set_eval"):
+        monkeypatch.setattr(evaluate, name, aux)
+    results = []
+    monkeypatch.setattr(evaluate, "write_outputs", lambda r, out: results.append(r) or (out, out, out))
+    assert evaluate.main(["--deeppcb-root", str(tmp_path), "--split", "test", "--limit", "1",
+                          "--config", str(ROOT/"config/default.toml"), "--quiet", "--out", "unused",
+                          "--gate-negatives", "--shift-set", "--clean-set"]) == 0
+    assert calls == [[pairs[1]]] * 3
+    assert all(results[0][k]["split"] == "test" for k in ("gate", "shift_set", "clean_set"))
+
+
 def test_e1_iou_hand_cases():
     assert iou((0, 0, 10, 10), (0, 0, 10, 10)) == 1.0
     assert iou((0, 0, 10, 10), (10, 0, 20, 10)) == 0.0  # 半开区间相邻不算相交

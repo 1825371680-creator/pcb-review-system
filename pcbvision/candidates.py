@@ -27,6 +27,36 @@ def _elongation(xs: np.ndarray, ys: np.ndarray) -> float:
     return min(99.0, max(1.0, e))
 
 
+def measure_candidate(xs, ys, magnitudes, bbox, polarity, dcfg, flags=()) -> Candidate:
+    """Measure only the supplied pixels; bbox is the (possibly padded) review region."""
+    x1, y1, x2, y2 = bbox
+    area = int(xs.size)
+    mean_abs = float(magnitudes.mean())
+    peak_abs = float(magnitudes.max())
+    wa, wm, wp = dcfg["score_weights"]
+    score = (wa * _clip01(area / (4.0 * dcfg["min_area_px"]))
+             + wm * _clip01(mean_abs / 128.0)
+             + wp * _clip01(peak_abs / 255.0))
+    flags = list(flags)
+    if area >= dcfg["max_area_px"]:
+        flags.append("large_region")
+    return Candidate(id="", bbox=bbox, polarity=polarity, score=round(score, 4), area_px=area,
+                     mean_abs_diff=round(mean_abs, 4), peak_abs_diff=round(peak_abs, 4),
+                     elongation=round(_elongation(xs, ys), 4),
+                     fill_ratio=round(area / ((x2 - x1) * (y2 - y1)), 4), flags=flags)
+
+
+def finish_candidates(built: list[Candidate], limit: int, id_start: int):
+    large_count = sum("large_region" in c.flags for c in built)
+    warnings = [f"LARGE_REGION_SUPPRESSED:{large_count}"] if large_count else []
+    if len(built) > limit:
+        return [], warnings, True
+    built.sort(key=lambda c: (-c.score, c.bbox[1], c.bbox[0], -c.area_px))
+    for i, candidate in enumerate(built, start=id_start):
+        candidate.id = f"C{i:04d}"
+    return built, warnings, False
+
+
 def build_candidates(raw: np.ndarray, mask_missing: np.ndarray, mask_extra: np.ndarray,
                      mag: np.ndarray, valid_mask: np.ndarray, dcfg: dict,
                      id_start: int = 1) -> tuple[list[Candidate], list[str], bool]:
@@ -74,12 +104,9 @@ def build_candidates(raw: np.ndarray, mask_missing: np.ndarray, mask_extra: np.n
     W = raw.shape[1]
 
     min_area = int(dcfg["min_area_px"])
-    max_area = int(dcfg["max_area_px"])
     mixed_ratio = float(dcfg["polarity_mixed_ratio"])
-    wa, wm, wp = [float(x) for x in dcfg["score_weights"]]
 
-    built: list[tuple[Candidate, int]] = []
-    large_count = 0
+    built: list[Candidate] = []
     for s, e in zip(starts, ends):
         idx = flat_sorted[s:e]
         area = int(idx.size)
@@ -102,46 +129,6 @@ def build_candidates(raw: np.ndarray, mask_missing: np.ndarray, mask_extra: np.n
         else:
             polarity = "missing_copper"
 
-        flags: list[str] = []
-        if area >= max_area:
-            flags.append("large_region")
-            large_count += 1
+        built.append(measure_candidate(xs, ys, mag_flat[idx], (x1, y1, x2, y2), polarity, dcfg))
 
-        m_vals = mag_flat[idx]
-        mean_abs = float(m_vals.mean())
-        peak_abs = float(m_vals.max())
-        elong = _elongation(xs, ys)
-        fill = area / float((x2 - x1) * (y2 - y1))
-        score = (wa * _clip01(area / (4.0 * min_area))
-                 + wm * _clip01(mean_abs / 128.0)
-                 + wp * _clip01(peak_abs / 255.0))
-        score = round(score, 4)
-
-        cand = Candidate(
-            id="",
-            bbox=(x1, y1, x2, y2),
-            polarity=polarity,
-            score=score,
-            area_px=area,
-            mean_abs_diff=round(mean_abs, 4),
-            peak_abs_diff=round(peak_abs, 4),
-            elongation=round(elong, 4),
-            fill_ratio=round(fill, 4),
-            flags=flags,
-        )
-        built.append((cand, area))
-
-    if large_count > 0:
-        warnings.append(f"LARGE_REGION_SUPPRESSED:{large_count}")
-
-    # 3) 排序与编号
-    built.sort(key=lambda item: (-item[0].score, item[0].bbox[1], item[0].bbox[0], -item[1]))
-    candidates: list[Candidate] = []
-    for i, (cand, _area) in enumerate(built):
-        cand.id = f"C{id_start + i:04d}"
-        candidates.append(cand)
-
-    # 4) 候选数门控
-    if len(candidates) > int(dcfg["max_candidates"]):
-        return [], warnings, True
-    return candidates, warnings, False
+    return finish_candidates(built, dcfg["max_candidates"], id_start)

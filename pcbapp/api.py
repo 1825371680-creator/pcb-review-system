@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import cv2
 from fastapi import APIRouter, FastAPI, File, Form, Query, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -148,7 +149,7 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
 
     @api.post("/tasks/from-sample", status_code=201)
     def create_from_sample(req: FromSampleRequest) -> dict[str, Any]:
-        return service.create_from_sample(req.sample_id)
+        return service.create_from_sample(req.sample_id, req.micro_hints)
 
     @api.post("/tasks/{task_id}/save-sample", status_code=201)
     def save_task_as_sample(task_id: str, req: SaveSampleRequest) -> dict[str, Any]:
@@ -160,6 +161,7 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
         template: UploadFile | None = File(None),
         test: UploadFile | None = File(None),
         name: str | None = Form(None),
+        micro_hints: bool | None = Form(None),
     ) -> dict[str, Any]:
         # 读取在事件循环内完成（UploadFile.read 为异步）；同步检测与磁盘写入交给线程池，
         # 避免 CPU 密集的配准/差分阻塞其它请求。
@@ -168,7 +170,7 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
         template_name = template.filename if template is not None else None
         test_name = test.filename if test is not None else None
         return await run_in_threadpool(
-            service.create_from_upload, template_bytes, template_name, test_bytes, test_name, name,
+            service.create_from_upload, template_bytes, template_name, test_bytes, test_name, name, micro_hints,
         )
 
     @api.get("/tasks")
@@ -183,6 +185,21 @@ def create_app(settings: Settings | None = None, detector=None) -> FastAPI:
     def get_image(task_id: str, kind: str) -> FileResponse:
         path, media_type = service.image_response(task_id, kind)
         return FileResponse(path, media_type=media_type, headers={"Cache-Control": "no-store"})
+
+    @api.get("/tasks/{task_id}/comparison/template.png")
+    def get_comparison_template(task_id: str) -> Response:
+        template = service.comparison_template(task_id)
+        _, png = cv2.imencode(".png", template)
+        return Response(png.tobytes(), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+    @api.get("/tasks/{task_id}/comparison/difference.png")
+    def get_pixel_difference(task_id: str, min_delta: int = Query(1, ge=1, le=255),
+                             expected_round: int | None = Query(None, ge=1)) -> Response:
+        layer, changed, compared = service.pixel_difference(task_id, min_delta, expected_round)
+        _, png = cv2.imencode(".png", layer)
+        return Response(png.tobytes(), media_type="image/png", headers={
+            "Cache-Control": "no-store", "X-Changed-Pixels": str(changed), "X-Compared-Pixels": str(compared),
+        })
 
     @api.patch("/tasks/{task_id}/candidates/{cid}")
     def patch_candidate(task_id: str, cid: str, req: CandidatePatchRequest) -> dict[str, Any]:

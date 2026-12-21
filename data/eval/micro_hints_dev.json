@@ -1,0 +1,133 @@
+{
+  "split": "trainval",
+  "template_ids": [
+    "13000053",
+    "13000025",
+    "13000170",
+    "13000095",
+    "44000105",
+    "44000097",
+    "44000102",
+    "44000084",
+    "92000045",
+    "92000068",
+    "92000030",
+    "92000110"
+  ],
+  "config_hash": {
+    "default": "968cbac97d0c4fa4",
+    "with_hints": "8e35c90e67b2f22e"
+  },
+  "injections": {
+    "1x1/contrast64/default": {
+      "trials": 24,
+      "hits": 0
+    },
+    "1x1/contrast160/default": {
+      "trials": 24,
+      "hits": 0
+    },
+    "1x2/contrast64/default": {
+      "trials": 24,
+      "hits": 0
+    },
+    "1x2/contrast160/default": {
+      "trials": 24,
+      "hits": 0
+    },
+    "1x3/contrast64/default": {
+      "trials": 24,
+      "hits": 0
+    },
+    "1x3/contrast160/default": {
+      "trials": 24,
+      "hits": 0
+    },
+    "2x2/contrast64/default": {
+      "trials": 24,
+      "hits": 0
+    },
+    "2x2/contrast160/default": {
+      "trials": 24,
+      "hits": 24
+    },
+    "1x1/contrast64/with_hints": {
+      "trials": 24,
+      "hits": 24
+    },
+    "1x1/contrast160/with_hints": {
+      "trials": 24,
+      "hits": 24
+    },
+    "1x2/contrast64/with_hints": {
+      "trials": 24,
+      "hits": 24
+    },
+    "1x2/contrast160/with_hints": {
+      "trials": 24,
+      "hits": 24
+    },
+    "1x3/contrast64/with_hints": {
+      "trials": 24,
+      "hits": 24
+    },
+    "1x3/contrast160/with_hints": {
+      "trials": 24,
+      "hits": 24
+    },
+    "2x2/contrast64/with_hints": {
+      "trials": 24,
+      "hits": 24
+    },
+    "2x2/contrast160/with_hints": {
+      "trials": 24,
+      "hits": 24
+    }
+  },
+  "negative_controls": {
+    "identity/default": {
+      "images": 12,
+      "candidates": 0,
+      "gated": 0
+    },
+    "jpeg75/default": {
+      "images": 12,
+      "candidates": 0,
+      "gated": 0
+    },
+    "subpixel/default": {
+      "images": 12,
+      "candidates": 0,
+      "gated": 0
+    },
+    "identity/with_hints": {
+      "images": 12,
+      "candidates": 0,
+      "gated": 0
+    },
+    "jpeg75/with_hints": {
+      "images": 12,
+      "candidates": 0,
+      "gated": 0
+    },
+    "subpixel/with_hints": {
+      "images": 12,
+      "candidates": 0,
+      "gated": 0
+    }
+  },
+  "original_pairs_iou_0.5": {
+    "default": {
+      "images": 12,
+      "gt": 79,
+      "candidates": 78,
+      "tp": 69
+    },
+    "with_hints": {
+      "images": 12,
+      "gt": 79,
+      "candidates": 79,
+      "tp": 69
+    }
+  }
+}

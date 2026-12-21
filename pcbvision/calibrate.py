@@ -124,8 +124,8 @@ def propose_calibration(candidates: list[dict], params: dict, calibration_cfg: d
     # ---------- 杠杆二：提高最小面积 ----------
     a_conf_min = min(int(c["area_px"]) for c in K)
     a_rej_max = max(int(c["area_px"]) for c in R)
-    if a_rej_max < a_conf_min:
-        a_new = a_rej_max + 1
+    a_new = max(a_old + 1, a_rej_max + 1)
+    if a_new <= a_conf_min and a_new < dcfg.get("max_area_px", 4000):
         removed = [c["id"] for c in round_algo if int(c["area_px"]) < a_new]
         kept_confirmed = [c["id"] for c in K if c["id"] not in removed]
         at_risk = [c["id"] for c in K if c["id"] in removed]

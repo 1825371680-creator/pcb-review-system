@@ -164,6 +164,7 @@ def _candidate_from_detection(raw: dict[str, Any], round_no: int, now: str) -> d
     bbox = raw["bbox"]
     return {
         "id": str(raw["id"]),
+        **({"core_bbox": dict(raw["core_bbox"])} if raw.get("core_bbox") else {}),
         "source": "algorithm",
         "round": int(round_no),
         "active": True,
@@ -340,10 +341,10 @@ class TaskService:
     # ------------------------------------------------------------------ creation
     def create_from_upload(self, template_bytes: bytes | None, template_name: str | None,
                            test_bytes: bytes | None, test_name: str | None,
-                           name: str | None = None) -> dict[str, Any]:
-        return self._create_task(template_bytes, template_name, test_bytes, test_name, name)
+                           name: str | None = None, micro_hints: bool | None = None) -> dict[str, Any]:
+        return self._create_task(template_bytes, template_name, test_bytes, test_name, name, micro_hints)
 
-    def create_from_sample(self, sample_id: str) -> dict[str, Any]:
+    def create_from_sample(self, sample_id: str, micro_hints: bool | None = None) -> dict[str, Any]:
         index_path = self.settings.samples_dir / "index.json"
         try:
             index = self.store_json(index_path)
@@ -381,7 +382,8 @@ class TaskService:
             raise ServiceError("SAMPLE_NOT_FOUND", 404, "样例文件不存在或不可读", {"sample_id": sample_id}) from exc
         title = sample.get("title")
         display_name = title if isinstance(title, str) and title.strip() else "未命名任务"
-        return self._create_task(template_bytes, paths["template"].name, test_bytes, paths["test"].name, display_name)
+        return self._create_task(template_bytes, paths["template"].name, test_bytes, paths["test"].name,
+                                 display_name, micro_hints)
 
     @staticmethod
     def store_json(path: Path) -> Any:
@@ -390,7 +392,7 @@ class TaskService:
 
     def _create_task(self, template_bytes: bytes | None, template_name: str | None,
                      test_bytes: bytes | None, test_name: str | None,
-                     name: str | None) -> dict[str, Any]:
+                     name: str | None, micro_hints: bool | None = None) -> dict[str, Any]:
         # 1) 缺字段优先于一切格式校验。
         if template_bytes is None:
             raise ServiceError("FILE_MISSING", 400, "缺少模板图文件", {"field": "template"})
@@ -460,6 +462,14 @@ class TaskService:
                 logger.error("加载检测配置失败：\n%s", traceback.format_exc())
                 raise ServiceError("INTERNAL_ERROR", 500, "服务器内部错误")
 
+            if micro_hints is not None:
+                if micro_hints and cfg.detect.get("candidate_method") != "topology_v1":
+                    raise ServiceError("INVALID_REQUEST", 400, "当前检测配置不支持微点提示")
+                if micro_hints and cfg.detect["min_area_px"] > 4:
+                    raise ServiceError("INVALID_REQUEST", 400, "当前最小面积设置已过滤 1–4 像素的微点")
+                # cfg is loaded afresh for this task. Round snapshots retain this choice.
+                if "micro_hints" in cfg.detect:
+                    cfg.detect["micro_hints"] = micro_hints
             lock = self._task_lock(task_id)
             lock.acquire()
             try:
@@ -866,6 +876,41 @@ class TaskService:
         if not path.is_file():
             raise ServiceError("IMAGE_NOT_FOUND", 404, "当前任务没有该图像", {"kind": kind})
         return path, "image/png"
+
+    def comparison_template(self, task_id: str) -> np.ndarray:
+        path, _ = self.image_response(task_id, "template")
+        return self._decode_staged(path, "template")
+
+    def pixel_difference(self, task_id: str, min_delta: int,
+                         expected_round: int | None) -> tuple[np.ndarray, int, int]:
+        # 复筛会替换配准产物；一次读取对应同一轮的变换和图像。
+        lock = self._acquire(task_id)
+        try:
+            task = self.store.read_task(task_id)
+            if task["status"] not in ("ok", "no_candidate"):
+                raise ServiceError("IMAGE_NOT_FOUND", 404, "此任务没有可比较的配准图")
+            if expected_round is not None and task["detection"]["round"] != expected_round:
+                raise ServiceError("REVISION_CONFLICT", 409, "任务已复筛，请刷新后查看当前轮次")
+            aligned_path = self.store.artifact_path(task_id, "aligned_test.png")
+            if not aligned_path.is_file():
+                raise ServiceError("IMAGE_NOT_FOUND", 404, "缺少配准图")
+            aligned = self._decode_staged(aligned_path, "test")
+            template = self.comparison_template(task_id)
+            matrix = np.asarray(task["registration"]["matrix"], dtype=np.float64)
+        finally:
+            lock.release()
+
+        height, width = template.shape
+        # 与配准的双线性插值一致。填充或部分使用图外像素的边缘不参与比较。
+        coverage = cv2.warpAffine(np.ones(template.shape, np.float32), matrix,
+                                  (width, height), flags=cv2.INTER_LINEAR)
+        valid = coverage == 1.0
+        changed = (cv2.absdiff(aligned, template) >= min_delta) & valid
+        brighter = aligned > template
+        layer = np.zeros((height, width, 4), dtype=np.uint8)
+        layer[changed & brighter] = (79, 77, 255, 255)   # BGRA 红色
+        layer[changed & ~brighter] = (255, 119, 22, 255)  # 蓝色
+        return layer, int(np.count_nonzero(changed)), int(np.count_nonzero(valid))
 
     # ------------------------------------------------------------------ review writes
     def _check_revision(self, task: dict[str, Any], expected: int | None) -> None:

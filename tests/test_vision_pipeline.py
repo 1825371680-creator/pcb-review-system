@@ -1,4 +1,4 @@
-"""T1–T7、T9–T17、T20、T21：detect_pair 端到端行为（合成图，不依赖真实数据集）。"""
+"""历史配置的端到端回归：旧任务复筛应保留原有紧框、极性合并和排序。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from vision_fixtures import (
     find_blank_region,
     make_board,
     make_board_with_target,
-    make_config,
+    make_config as make_test_config,
     paint_rect,
     rotate_image,
     shift_image,
@@ -25,6 +25,10 @@ DEFAULT_KEYS = {
     "status", "reason_code", "image_size", "registration", "candidates", "params",
     "config_hash", "timing_ms", "warnings",
 }
+
+
+def make_config(**overrides):
+    return make_test_config(detect__candidate_method="legacy", **overrides)
 
 
 def _strip_timing(d: dict) -> dict:

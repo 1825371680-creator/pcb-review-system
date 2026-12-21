@@ -46,6 +46,7 @@ class CandidateCreateRequest(BaseModel):
 
 class FromSampleRequest(BaseModel):
     sample_id: str
+    micro_hints: bool | None = None
 
 
 class SaveSampleRequest(BaseModel):

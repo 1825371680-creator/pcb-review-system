@@ -4,8 +4,8 @@
 `cv2.warpAffine(test, M, (W, H))` 直接得到与模板对齐的图像。
 
 方向说明（均由 tests/test_vision_pipeline.py 的 T4/T5 实测确认）：
-- cv2.phaseCorrelate(hp(T), hp(P)) 返回 (a, b)，本实现不信任其符号约定，而是分别构造
-  平移 (+a, +b) 与 (-a, -b) 两个候选矩阵，用高通相关分数选优。
+- cv2.phaseCorrelate(hp(T), hp(P)) 返回模板到待检的位移，新配置使用其负值。
+  历史任务仍比较正负两种平移以复现原结果。
 - cv2.findTransformECC(hp_T, hp_P, W, ...) 得到的 W 满足
   warpAffine(P, W, ..., flags=INTER_LINEAR | WARP_INVERSE_MAP) 对齐模板（W 为模板→待检），
   因此契约矩阵 M = inv([W; 0 0 1])[:2]。
@@ -82,6 +82,61 @@ def _inv_affine(M: np.ndarray) -> np.ndarray:
     return cv2.invertAffineTransform(np.asarray(M, dtype=np.float64))
 
 
+def _local_identity_supported(template_hp: np.ndarray, test_hp: np.ndarray, cfg: dict) -> bool:
+    """用不同象限的独特线路排除重复纹理造成的位移假峰；仅用于低响应超限。"""
+    height, width = template_hp.shape
+    # Keep a search margin on both sides, but retain enough context for sparse
+    # boards where a small patch would contain only a single repeated trace.
+    margin = min(int(np.ceil(cfg["max_shift_px"])), min(height, width) // 8)
+    ph, pw = height // 2 - 2 * margin, width // 2 - 2 * margin
+    if min(ph, pw) < 16:
+        return False
+    votes = []
+    for y in (height // 4 - ph // 2, 3 * height // 4 - ph // 2):
+        for x in (width // 4 - pw // 2, 3 * width // 4 - pw // 2):
+            patch = template_hp[y:y + ph, x:x + pw]
+            if patch.std() < 1:
+                continue
+            scores = cv2.matchTemplate(test_hp, patch, cv2.TM_CCOEFF_NORMED)
+            _, best, _, (bx, by) = cv2.minMaxLoc(scores)
+            dx, dy = bx - x, by - y
+            if best < cfg["min_score"] or max(abs(dx), abs(dy)) > min(3, cfg["max_shift_px"]):
+                continue
+            # A second similar peak elsewhere makes this patch ambiguous.
+            scores[max(0, by-3):by+4, max(0, bx-3):bx+4] = -1
+            if best - scores.max() <= cfg["shift_improve_margin"]:
+                continue
+            if _pearson(patch, test_hp[by:by+ph, bx:bx+pw]) < cfg["min_score"]:
+                continue
+            if any(max(abs(dx - vx), abs(dy - vy)) <= 3 for vx, vy in votes):
+                return True
+            votes.append((dx, dy))
+    return False
+
+
+def _ecc_matrix(hp_t: np.ndarray, hp_p: np.ndarray, initial: np.ndarray,
+                motion: int, criteria: tuple, downscale: int) -> np.ndarray:
+    warp = _inv_affine(initial)
+    if downscale == 2 and min(hp_t.shape) >= 64:
+        h, w = hp_t.shape
+        # Crop at most one trailing pixel so odd rectangular images retain an
+        # isotropic scale. INTER_AREA pixel centers map as x' = x/2 - 1/4.
+        size = (w // 2, h // 2)
+        even = np.s_[:h - h % 2, :w - w % 2]
+        hp_t = cv2.resize(hp_t[even], size, interpolation=cv2.INTER_AREA)
+        hp_p = cv2.resize(hp_p[even], size, interpolation=cv2.INTER_AREA)
+        scale = np.array([[.5, 0, -.25], [0, .5, -.25], [0, 0, 1]])
+        unscale = np.array([[2., 0, .5], [0, 2., .5], [0, 0, 1]])
+        warp = (scale @ np.vstack((warp, [0, 0, 1])) @ unscale)[:2]
+    else:
+        scale = None
+    _, warp = cv2.findTransformECC(hp_t, hp_p, warp.astype(np.float32), motion, criteria, None, 5)
+    homogeneous = np.vstack((warp.astype(np.float64), [0, 0, 1]))
+    if scale is not None:
+        homogeneous = unscale @ homogeneous @ scale
+    return np.linalg.inv(homogeneous)[:2]
+
+
 def register(template: np.ndarray, test: np.ndarray, rcfg: dict, margin: int = 0) -> dict:
     """执行配准与门控。
 
@@ -118,7 +173,9 @@ def register(template: np.ndarray, test: np.ndarray, rcfg: dict, margin: int = 0
     hp_p = highpass(test, sigma)
     warnings: list[str] = []
 
-    score_i, overlap_i, valid_i = evaluate_transform(IDENTITY, hp_t, test, sigma, margin, True)
+    valid_i = valid_mask_for(IDENTITY, W, H, margin)
+    overlap_i = float(valid_i.mean())
+    score_i = max(0.0, _pearson(hp_t[valid_i], hp_p[valid_i]))
     best_M = IDENTITY.copy()
     best_score = score_i
     best_overlap = overlap_i
@@ -128,19 +185,13 @@ def register(template: np.ndarray, test: np.ndarray, rcfg: dict, margin: int = 0
 
     # --- 相位相关：平移 ---
     hann = cv2.createHanningWindow((W, H), cv2.CV_32F)
-    (a, b), _response = cv2.phaseCorrelate(hp_t * hann, hp_p * hann)
-    a, b = float(a), float(b)
-    # 不信任符号约定：两个符号都评估，取分数更高者
-    M_pos = np.array([[1.0, 0.0, a], [0.0, 1.0, b]], dtype=np.float64)
-    M_neg = np.array([[1.0, 0.0, -a], [0.0, 1.0, -b]], dtype=np.float64)
-    sc_pos, ov_pos, v_pos = evaluate_transform(M_pos, hp_t, test, sigma, margin, False)
-    sc_neg, ov_neg, v_neg = evaluate_transform(M_neg, hp_t, test, sigma, margin, False)
-    if sc_pos >= sc_neg:
-        sx, sy, sc_t, ov_t, v_t = a, b, sc_pos, ov_pos, v_pos
-    else:
-        sx, sy, sc_t, ov_t, v_t = -a, -b, sc_neg, ov_neg, v_neg
-
-    if abs(sx) > rcfg["max_shift_px"] or abs(sy) > rcfg["max_shift_px"]:
+    (a, b), response = cv2.phaseCorrelate(hp_t * hann, hp_p * hann)
+    modern = "ecc_downscale" in rcfg
+    overflow = max(abs(a), abs(b)) > rcfg["max_shift_px"]
+    fallback = (overflow and modern and rcfg["min_phase_response"] > 0
+                and response < rcfg["min_phase_response"] and score_i >= rcfg["min_score"]
+                and _local_identity_supported(hp_t, hp_p, rcfg))
+    if overflow and not fallback:
         return {
             "ok": False,
             "reason_code": "LOW_SHIFT_OVERFLOW",
@@ -155,13 +206,17 @@ def register(template: np.ndarray, test: np.ndarray, rcfg: dict, margin: int = 0
             "elapsed_ms": (time.perf_counter() - t0) * 1000.0,
         }
 
-    if np.hypot(sx, sy) >= rcfg["min_shift_px"] and sc_t >= score_i + rcfg["shift_improve_margin"]:
-        best_M = np.array([[1.0, 0.0, sx], [0.0, 1.0, sy]], dtype=np.float64)
-        best_score = sc_t
-        best_overlap = ov_t
-        best_valid = v_t
-        best_method = "phase_translation"
-        best_type = "translation"
+    if fallback:
+        warnings.append("PHASE_UNRELIABLE")
+    elif np.hypot(a, b) >= rcfg["min_shift_px"]:
+        # Old versions evaluated the positive sign first, including its tie break.
+        for sign in ((-1,) if modern else (1, -1)):
+            translation = IDENTITY.copy()
+            translation[:, 2] = (sign * a, sign * b)
+            sc_t, ov_t, v_t = evaluate_transform(translation, hp_t, test, sigma, margin, False)
+            if sc_t >= score_i + rcfg["shift_improve_margin"] and (best_method == "identity" or sc_t > best_score):
+                best_M, best_score, best_overlap, best_valid = translation, sc_t, ov_t, v_t
+                best_method, best_type = "phase_translation", "translation"
 
     # --- ECC 精修 ---
     if rcfg["ecc_enabled"] and best_score < rcfg["ecc_trigger_score"]:
@@ -169,13 +224,10 @@ def register(template: np.ndarray, test: np.ndarray, rcfg: dict, margin: int = 0
             motion = cv2.MOTION_EUCLIDEAN if rcfg["ecc_motion"] == "euclidean" else cv2.MOTION_AFFINE
             criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, int(rcfg["ecc_max_iter"]), float(rcfg["ecc_eps"]))
             # ECC 的 warp 方向为 模板→待检，即 best_M 的逆
-            warp = _inv_affine(best_M).astype(np.float32)
-            hp_t32 = np.ascontiguousarray(hp_t, dtype=np.float32)
-            hp_p32 = np.ascontiguousarray(hp_p, dtype=np.float32)
-            _cc, warp = cv2.findTransformECC(hp_t32, hp_p32, warp, motion, criteria, None, 5)
-            W3 = np.vstack([np.asarray(warp, dtype=np.float64), [0.0, 0.0, 1.0]])
-            M_ecc = np.linalg.inv(W3)[:2, :]
-            if np.all(np.isfinite(M_ecc)):
+            M_ecc = _ecc_matrix(hp_t, hp_p, best_M, motion, criteria, rcfg.get("ecc_downscale", 1))
+            center = np.array([(W-1)/2, (H-1)/2, 1])
+            within_limit = not modern or np.max(np.abs(M_ecc @ center - center[:2])) <= rcfg["max_shift_px"]
+            if within_limit and np.all(np.isfinite(M_ecc)):
                 sc_e, ov_e, v_e = evaluate_transform(M_ecc, hp_t, test, sigma, margin, False)
                 if ov_e >= rcfg["min_overlap_ratio"] and sc_e >= best_score + rcfg["ecc_improve_margin"]:
                     best_M = M_ecc

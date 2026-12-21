@@ -99,7 +99,7 @@
 每次读取当前配置计算哈希（不包含 `calibration`、`limits`）；配置读取失败不影响存活，返回 `config_hash=""`、`status="ok"`。
 
 ```json
-{"status":"ok","version":"1.0.0","config_hash":"50ef4f4ddab39bf6"}
+{"status":"ok","version":"1.0.0","config_hash":"37e154ddf662f07f"}
 ```
 
 ### 3.2 `GET /api/samples`
@@ -178,6 +178,8 @@ curl -sS "http://127.0.0.1:8000/api/tasks/T20261218-153012-a1b2c3"
 相对路径解析后必须仍位于 samples 目录内，越界/绝对路径/缺文件 → `404 SAMPLE_NOT_FOUND`。
 随后与上传使用同一校验、暂存、检测落盘流程。
 
+新建样例任务的 JSON 和上传接口的表单均接受可选布尔字段 `micro_hints`。提供时覆盖本次任务的微点开关，省略时使用配置文件。新算法的 `bbox` 为上下文复核框，另存半开像素坐标 `core_bbox` 与实际差异面积 `area_px`。候选的 `flags` 可含 `connectivity`（局部线路连通性变化）或 `micro_hint`（孤立微点）。旧记录及人工补框沿用原字段。
+
 ### 3.5 `GET /api/tasks`
 
 可选 `?limit=20`（正整数，`0`/负数/非整数 → 422）。按 `created_at` 字符串降序，截断 `limit`。
@@ -200,6 +202,8 @@ curl -sS "http://127.0.0.1:8000/api/tasks/T20261218-153012-a1b2c3"
 ```bash
 curl -sS -o aligned.png "http://127.0.0.1:8000/api/tasks/<task_id>/images/aligned_test"
 ```
+
+对比窗口另提供两个只读接口。 `GET /api/tasks/{task_id}/comparison/template.png` 返回检测器解码的原分辨率灰度模板。 `GET /api/tasks/{task_id}/comparison/difference.png?min_delta=1&expected_round=1` 返回原分辨率透明 PNG。灰度差绝对值达到门槛的像素按变亮（红）、变暗（蓝）着色，图外填充及其插值边界透明。门槛为 1–255，默认 1。响应头 `X-Changed-Pixels` 和 `X-Compared-Pixels` 分别为达到门槛的像素数和有效比较像素数。可选轮次与当前轮次不一致时返回 409，配准失败或没有配准图时返回 404。
 
 ### 3.8 `PATCH /api/tasks/{task_id}/candidates/{cid}`
 

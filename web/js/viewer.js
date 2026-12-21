@@ -1,5 +1,6 @@
 import {state} from "./state.js";
 import {colorMask} from "./overlay.js";
+import {clearPixelDifference,pixelDifference} from "./pixel-difference.js";
 
 let resizeObserver=null;
 let renderFrame=0;
@@ -8,6 +9,46 @@ let selectCallback=null;
 let canvasErrorCallback=null;
 let spaceDown=false;
 let keyboardReady=false;
+let detailLayer=null;
+
+function clearDetailBoxes(){
+ detailLayer?.worker?.terminate();
+ detailLayer=null;
+}
+
+function detailBoxes(){
+ const {task,images}=state;
+ const key=`${task.task_id}/${task.revision}/${task.detection.round}`;
+ if(detailLayer?.key===key&&detailLayer.images===images)return detailLayer;
+ clearDetailBoxes();
+ const layer={key,images,boxes:[],message:"正在查找补充差异…",failed:false};
+ detailLayer=layer;
+ const active=task.candidates.filter(c=>c.active);
+ const algorithmCount=active.filter(c=>c.source==="algorithm").length;
+ const manualCount=active.length-algorithmCount;
+ const cfg=task.detection.params?.detect||{};
+ const finish=({boxes,error})=>{
+  if(detailLayer!==layer)return;
+  layer.worker?.terminate();layer.worker=null;
+  layer.failed=Boolean(error);
+  layer.boxes=boxes||[];
+  layer.message=error?"补充框加载失败，请重试":`算法候选 ${algorithmCount} 个 · 补充差异 ${boxes.length} 处${manualCount?` · 人工框 ${manualCount} 个`:""}`;
+  scheduleRender();
+ };
+ (async()=>{
+  try{
+   const worker=new Worker(new URL("./detail-worker.js",import.meta.url),{type:"module"});
+   layer.worker=worker;
+   worker.onmessage=event=>finish(event.data);
+   worker.onerror=()=>finish({error:true});
+   const [template,aligned]=await Promise.all([createImageBitmap(images.template),createImageBitmap(images.aligned)]);
+   if(detailLayer!==layer||!layer.worker){template.close();aligned.close();return;}
+   worker.postMessage({template,aligned,matrix:task.registration.matrix,reviewBoxes:active.map(c=>c.bbox),
+     copperThreshold:cfg.copper_threshold??128,brightCopper:cfg.copper_is_bright??false},[template,aligned]);
+  }catch{finish({error:true});}
+ })();
+ return layer;
+}
 
 export function imageToScreen(view,ix,iy){return{x:ix*view.scale+view.tx,y:iy*view.scale+view.ty};}
 export function screenToImage(view,sx,sy){return{x:(sx-view.tx)/view.scale,y:(sy-view.ty)/view.scale};}
@@ -36,7 +77,10 @@ export function hitTest(candidates,view,sx,sy){
  return hits[0]||null;
 }
 
-function activeCandidates(){return(state.task?.candidates||[]).filter(candidate=>candidate.active);}
+function visibleCandidates(){
+ const allBoxes=state.overlay.mode!=="pixels"||state.overlay.showBoxes;
+ return(state.task?.candidates||[]).filter(c=>c.active&&(allBoxes||c.source==="manual"||c.id===state.selectedId));
+}
 function fitScale(canvas){return Math.min(canvas.clientWidth/state.task.images.template.width,canvas.clientHeight/state.task.images.template.height)*.96;}
 
 export function focusCandidate(candidate){
@@ -53,7 +97,17 @@ export function scheduleRender(){
  renderFrame=requestAnimationFrame(()=>{renderFrame=0;drawAll();});
 }
 
-async function drawCanvas(canvas,image){
+function strokeBoxPath(context,color,selected=false){
+ const width=selected?3:1.5;
+ context.strokeStyle="#101712";
+ context.lineWidth=width+2;
+ context.stroke();
+ context.strokeStyle=color;
+ context.lineWidth=width;
+ context.stroke();
+}
+
+async function drawCanvas(canvas,image,pixels,details){
  if(!canvas||!state.task)return;
  const cssWidth=canvas.clientWidth,cssHeight=canvas.clientHeight,dpr=window.devicePixelRatio||1;
  if(cssWidth<=0||cssHeight<=0)return;
@@ -72,14 +126,29 @@ async function drawCanvas(canvas,image){
  const {scale,tx,ty}=state.viewport;
  context.imageSmoothingEnabled=scale<=1;
  context.drawImage(image,0,0,width,height,tx,ty,width*scale,height*scale);
- const [missingTint,extraTint]=await Promise.all([colorMask(state.images.missing,"missing"),colorMask(state.images.extra,"extra")]);
- if(state.overlay.mode!=="off"){
+ if(state.overlay.mode==="pixels"&&pixels){
+  context.globalAlpha=state.overlay.opacity;
+  context.drawImage(pixels,0,0,width,height,tx,ty,width*scale,height*scale);
+  context.globalAlpha=1;
+ }else if(["all","missing","extra"].includes(state.overlay.mode)){
+  const [missingTint,extraTint]=await Promise.all([colorMask(state.images.missing,"missing"),colorMask(state.images.extra,"extra")]);
   context.globalAlpha=state.overlay.opacity;
   if(["all","missing"].includes(state.overlay.mode)&&missingTint)context.drawImage(missingTint,0,0,width,height,tx,ty,width*scale,height*scale);
   if(["all","extra"].includes(state.overlay.mode)&&extraTint)context.drawImage(extraTint,0,0,width,height,tx,ty,width*scale,height*scale);
   context.globalAlpha=1;
  }
- for(const candidate of activeCandidates()){
+ if(details){
+  context.save();
+  context.beginPath();
+  for(const box of details){
+   const x=box.x1*scale+tx,y=box.y1*scale+ty;
+   const w=(box.x2-box.x1)*scale,h=(box.y2-box.y1)*scale;
+   if(x+w>=0&&y+h>=0&&x<=cssWidth&&y<=cssHeight)context.rect(x+.5,y+.5,w,h);
+  }
+  strokeBoxPath(context,"#a6efeb");
+  context.restore();
+ }
+ for(const candidate of visibleCandidates()){
   const box=candidate.bbox,a=imageToScreen(state.viewport,box.x1,box.y1),b=imageToScreen(state.viewport,box.x2,box.y2);
   const selected=candidate.id===state.selectedId,review=candidate.review?.status||"pending";
   const statusColor=review==="confirmed"?"#52c41a":review==="rejected"?"#8c8c8c":"#faad14";
@@ -87,12 +156,9 @@ async function drawCanvas(canvas,image){
   context.save();
   context.lineJoin="miter";
   context.setLineDash(review==="rejected"?[4,3]:[]);
-  context.strokeStyle="#101712";
-  context.lineWidth=(selected?3:1.5)+2;
-  context.strokeRect(a.x+.5,a.y+.5,b.x-a.x,b.y-a.y);
-  context.strokeStyle=color;
-  context.lineWidth=selected?3:1.5;
-  context.strokeRect(a.x+.5,a.y+.5,b.x-a.x,b.y-a.y);
+  context.beginPath();
+  context.rect(a.x+.5,a.y+.5,b.x-a.x,b.y-a.y);
+  strokeBoxPath(context,color,selected);
   context.setLineDash([]);
   if(candidate.source==="manual"){
    context.fillStyle=statusColor;
@@ -126,9 +192,23 @@ function drawAll(){
   const label=document.getElementById(id);
   if(label){label.hidden=Boolean(image);label.textContent=state.canvasError?"图像加载失败":"正在加载图像…";}
  }
+ let layer=null;
+ if(state.overlay.mode==="pixels"&&state.images.aligned&&document.querySelector("#canvas-aligned")){
+  layer=pixelDifference(state.task,state.images,state.overlay.minDelta,scheduleRender);
+  document.querySelector("#pixel-count").textContent=layer.message;
+  document.querySelector("#pixel-retry").hidden=!layer.failed;
+ }
+ let details=null;
+ if(state.overlay.mode==="detail"&&state.images.aligned&&document.querySelector("#canvas-aligned")&&state.task){
+  const result=detailBoxes();
+  document.querySelector("#detail-count").textContent=result.message;
+  const retry=document.querySelector("#detail-retry");retry.hidden=!result.failed;
+  retry.onclick=()=>{clearDetailBoxes();scheduleRender();};
+  details=result.boxes;
+ }
  Promise.all([
-  drawCanvas(document.querySelector("#canvas-template"),state.images.template),
-  drawCanvas(document.querySelector("#canvas-aligned"),state.images.aligned),
+  drawCanvas(document.querySelector("#canvas-template"),state.images.template,null,details),
+  drawCanvas(document.querySelector("#canvas-aligned"),state.images.aligned,layer?.image,details),
  ]).catch(()=>{
   const firstError=!state.canvasError;
   state.canvasError="图像加载失败，请刷新重试";
@@ -212,7 +292,7 @@ export function initViewer({onSelect,onManual,onError}){
     scheduleRender();
    }else if(!current.moved){
     const point=pointerPosition(event,canvas);
-    selectCallback?.(hitTest(activeCandidates(),state.viewport,point.x,point.y)?.id||null);
+    selectCallback?.(hitTest(visibleCandidates(),state.viewport,point.x,point.y)?.id||null);
    }
    drag=null;
   });
@@ -245,4 +325,4 @@ export function zoomBy(factor=1.25){
  zoomTo(scale);
 }
 
-export function resetViewer(){resizeObserver?.disconnect();resizeObserver=null;document.body.classList.remove("space-pan");spaceDown=false;}
+export function resetViewer(){resizeObserver?.disconnect();resizeObserver=null;clearPixelDifference();clearDetailBoxes();document.body.classList.remove("space-pan");spaceDown=false;}

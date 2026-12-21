@@ -66,11 +66,17 @@ def assert_counts_task(task: dict) -> None:
 
 def assert_candidate_contract(c: dict, task: dict, round_no: int) -> None:
     assert isinstance(c, dict)
-    assert set(c) == {
+    keys = {
         "id", "source", "round", "active", "bbox", "polarity", "score", "area_px",
         "mean_abs_diff", "peak_abs_diff", "elongation", "fill_ratio", "flags", "review",
         "created_at", "updated_at",
     }
+    if c["source"] == "algorithm" and task["detection"]["params"]["detect"].get("candidate_method") == "topology_v1":
+        keys.add("core_bbox")
+        core, box = c["core_bbox"], c["bbox"]
+        assert box["x1"] <= core["x1"] < core["x2"] <= box["x2"]
+        assert box["y1"] <= core["y1"] < core["y2"] <= box["y2"]
+    assert set(c) == keys
     assert isinstance(c["id"], str) and re.fullmatch(r"C\d{4,}", c["id"])
     assert c["source"] in SOURCES
     assert isinstance(c["active"], bool)

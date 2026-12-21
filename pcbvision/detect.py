@@ -12,6 +12,7 @@ from .config import DetectConfig, config_hash, load_default_config
 from .diff import compute_diff
 from .errors import ImageValidationError
 from .register import IDENTITY, register
+from .topology import build_topology_candidates, copper_maps
 from .types import Candidate, DetectionResult, RegistrationInfo
 
 _DEFAULT_CFG_CACHE: DetectConfig | None = None
@@ -114,14 +115,23 @@ def detect_pair(template: np.ndarray, test: np.ndarray,
     else:
         aligned = cv2.warpAffine(test, M, (W, H), flags=cv2.INTER_LINEAR,
                                  borderMode=cv2.BORDER_CONSTANT, borderValue=0)
-    maps = compute_diff(aligned, template, valid_mask, dcfg)
+    topology = dcfg.get("candidate_method") == "topology_v1"
+    if topology:
+        maps = copper_maps(template, aligned, valid_mask, dcfg)
+    else:
+        maps = compute_diff(aligned, template, valid_mask, dcfg)
     t_diff = (time.perf_counter() - t1) * 1000.0
 
     # ---------- 候选 ----------
     t2 = time.perf_counter()
-    candidates, cand_warnings, too_many = build_candidates(
-        maps.raw, maps.mask_missing, maps.mask_extra, maps.mag, valid_mask, dcfg, id_start=id_start
-    )
+    if topology:
+        result, missing_mask, extra_mask = build_topology_candidates(maps, valid_mask, dcfg, id_start)
+        candidates, cand_warnings, too_many = result
+    else:
+        missing_mask, extra_mask = maps.mask_missing, maps.mask_extra
+        candidates, cand_warnings, too_many = build_candidates(
+            maps.raw, missing_mask, extra_mask, maps.mag, valid_mask, dcfg, id_start=id_start
+        )
     t_post = (time.perf_counter() - t2) * 1000.0
     warnings.extend(cand_warnings)
 
@@ -138,8 +148,8 @@ def detect_pair(template: np.ndarray, test: np.ndarray,
             timing_ms={"total": total, "registration": t_reg, "diff": t_diff, "postprocess": t_post},
             warnings=warnings,
             aligned_test=np.ascontiguousarray(aligned, dtype=np.uint8),
-            diff_missing=np.ascontiguousarray(maps.mask_missing, dtype=bool),
-            diff_extra=np.ascontiguousarray(maps.mask_extra, dtype=bool),
+            diff_missing=np.ascontiguousarray(missing_mask, dtype=bool),
+            diff_extra=np.ascontiguousarray(extra_mask, dtype=bool),
         )
 
     total = (time.perf_counter() - t_total) * 1000.0
@@ -154,6 +164,6 @@ def detect_pair(template: np.ndarray, test: np.ndarray,
         timing_ms={"total": total, "registration": t_reg, "diff": t_diff, "postprocess": t_post},
         warnings=warnings,
         aligned_test=np.ascontiguousarray(aligned, dtype=np.uint8),
-        diff_missing=np.ascontiguousarray(maps.mask_missing, dtype=bool),
-        diff_extra=np.ascontiguousarray(maps.mask_extra, dtype=bool),
+        diff_missing=np.ascontiguousarray(missing_mask, dtype=bool),
+        diff_extra=np.ascontiguousarray(extra_mask, dtype=bool),
     )

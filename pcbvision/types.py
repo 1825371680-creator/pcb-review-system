@@ -27,10 +27,11 @@ class Candidate:
     elongation: float
     fill_ratio: float
     flags: list[str] = field(default_factory=list)
+    core_bbox: tuple[int, int, int, int] | None = None
 
     def to_dict(self) -> dict:
         x1, y1, x2, y2 = self.bbox
-        return {
+        record = {
             "id": str(self.id),
             "bbox": {"x1": int(x1), "y1": int(y1), "x2": int(x2), "y2": int(y2)},
             "polarity": str(self.polarity),
@@ -42,6 +43,9 @@ class Candidate:
             "fill_ratio": _r4(self.fill_ratio),
             "flags": [str(f) for f in self.flags],
         }
+        if self.core_bbox is not None:
+            record["core_bbox"] = dict(zip(("x1", "y1", "x2", "y2"), self.core_bbox))
+        return record
 
 
 @dataclass

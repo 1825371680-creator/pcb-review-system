@@ -187,6 +187,8 @@ def compute_metrics(per_image: list[dict], tau: float) -> dict:
 
     return {
         "iou_threshold": float(tau),
+        **({"core_centers_in_gt": sum(r["core_centers_in_gt"] for r in per_image)}
+           if per_image and all("core_centers_in_gt" in r for r in per_image) else {}),
         "n_images": n,
         "n_gt": total_gt,
         "n_cand": total_cand,
@@ -234,6 +236,24 @@ def _gt_bbox(box: GTBox) -> tuple[int, int, int, int]:
     return (int(box.x1), int(box.y1), int(box.x2), int(box.y2))
 
 
+def _match_core_centers(candidates, gts):
+    """不使用复核框尺寸，将落入标注的核心中心按中心间距离一对一分配。"""
+    pairs = []
+    for ci, candidate in enumerate(candidates):
+        x, y, r, b = candidate.core_bbox
+        cx, cy = (x + r) / 2, (y + b) / 2
+        for gi, (l, t, u, v) in enumerate(gts):
+            if l <= cx < u and t <= cy < v:
+                distance = (cx - (l + u) / 2) ** 2 + (cy - (t + v) / 2) ** 2
+                pairs.append((distance, ci, gi))
+    taken, covered = set(), set()
+    for _, ci, gi in sorted(pairs):
+        if ci not in taken and gi not in covered:
+            taken.add(ci)
+            covered.add(gi)
+    return len(covered)
+
+
 def evaluate_detection(
     pair: Pair,
     result,
@@ -270,6 +290,8 @@ def evaluate_detection(
         tp_by_type[box.type_name] += 1
     gt_by_type = Counter(box.type_name for box in pair.gt)
     return {
+        **({"core_centers_in_gt": _match_core_centers(result.candidates, gts)}
+           if getattr(result, "params", {}).get("detect", {}).get("candidate_method") == "topology_v1" else {}),
         "pair_id": pair.pair_id,
         "n_gt": n_gt,
         "n_cand": n_cand,
@@ -404,6 +426,27 @@ def gate_negatives(
     }
 
 
+def clean_set_eval(pairs: list[Pair], cfg: DetectConfig) -> dict:
+    """Reconstruct controls in the public pairs' stored coordinates, before detection."""
+    counts = Counter()
+    candidates = 0
+    with_candidates = 0
+    for pair in pairs:
+        template = load_image(pair.template_path)
+        test = load_image(pair.test_path).copy()
+        for box in pair.gt:
+            region = np.s_[box.y1:box.y2, box.x1:box.x2]
+            test[region] = template[region]
+        result = detect_pair(template, test, cfg)
+        counts[result.status] += 1
+        candidates += len(result.candidates)
+        with_candidates += bool(result.candidates)
+    passed = counts["ok"] + counts["no_candidate"]
+    return {"n_images": len(pairs), "n_candidates": candidates, "images_with_candidates": with_candidates,
+            "status_counts": dict(counts), "candidates_per_image": candidates / len(pairs) if pairs else None,
+            "candidates_per_registered_image": candidates / passed if passed else None}
+
+
 def shift_set_eval(
     pairs: list[Pair],
     cfg: DetectConfig,
@@ -412,7 +455,7 @@ def shift_set_eval(
     limit: int = 100,
     quiet: bool = False,
 ) -> dict:
-    """从开发集固定种子无放回抽样，平移后重跑，输出指标子集。"""
+    """从当前划分固定种子无放回抽样，平移后重跑，输出指标子集。"""
     tau_list = [float(t) for t in taus]
     pool = sorted(pairs, key=lambda p: p.pair_id)
     indices = np.random.default_rng(42).choice(len(pool), size=min(limit, len(pool)), replace=False)
@@ -730,6 +773,11 @@ def render_markdown(result: dict) -> str:
     )
     lines.append("")
 
+    primary = next(iter(metrics.values()), {})
+    if "core_centers_in_gt" in primary:
+        lines.append(f"按证据核心外接框的中心落入标注、一对一匹配，覆盖 "
+                     f"{primary['core_centers_in_gt']}/{primary['n_gt']} 个标注。此指标独立于复核框尺寸。")
+        lines.append("")
     lines.append("## 分类型召回")
     lines.append("")
     for key, m in metrics.items():
@@ -760,6 +808,9 @@ def render_markdown(result: dict) -> str:
     if gate:
         lines.append("## 门控集（负样本）")
         lines.append("")
+        if "split" in gate:
+            lines.append(f"负例取自 {gate['split']} 划分。")
+            lines.append("")
         lines.append(
             f"- 错配 {gate.get('n_mismatch')} 对，漏放 {gate.get('mismatch_passed')}；"
             f"80px 偏移 {gate.get('n_shift80')} 对，漏放 {gate.get('shift80_passed')}；"
@@ -769,10 +820,22 @@ def render_markdown(result: dict) -> str:
             lines.append(f"- 漏放样本：`{', '.join(gate['passed_pair_ids'])}`")
         lines.append("")
 
+    clean = result.get("clean_set")
+    if clean:
+        lines.extend(["## 合成去缺陷对照", "",
+                      f"在 {result['split']} 划分的原图上，以模板对应区域替换标注框内部后重新检测。"
+                      "残余未标注差异、取景偏差和拼接边缘均可能产生候选。",
+                      f"共 {clean['n_images']} 对，{clean['images_with_candidates']} 对产生了候选，"
+                      f"共 {clean['n_candidates']} 个。每图 {_fmt(clean['candidates_per_image'])} 个，"
+                      f"按通过门控的图对计为 {_fmt(clean['candidates_per_registered_image'])} 个。",
+                      f"状态统计：{clean['status_counts']}。", ""])
     shift = result.get("shift_set")
     if shift:
         lines.append("## 合成偏移集")
         lines.append("")
+        if "split" in shift:
+            lines.append(f"原图取自 {shift['split']} 划分。")
+            lines.append("")
         lines.append(f"- 图像数：{shift.get('n_images')}；偏移规则：`{shift.get('offsets')}`。")
         rows = []
         for key, m in shift.get("metrics", {}).items():
@@ -829,6 +892,7 @@ def environment_info() -> dict:
     return {
         "python": platform.python_version(),
         "opencv": cv2.__version__,
+        "opencv_threads": cv2.getNumThreads(),
         "numpy": np.__version__,
         "platform": platform.platform(),
     }
@@ -877,6 +941,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--iou", nargs="+", type=float, default=[0.5, 0.33], help="IoU 阈值列表")
     parser.add_argument("--gate-negatives", action="store_true", help="运行门控负样本")
     parser.add_argument("--shift-set", action="store_true", help="运行合成偏移集")
+    parser.add_argument("--clean-set", action="store_true", help="当前划分的 GT 框内替换为模板，统计重建图的候选数")
     parser.add_argument("--calibration-sim", action="store_true", help="运行校准模拟（仅 dev）")
     parser.add_argument("--quiet", action="store_true", help="减少进度输出")
     return parser
@@ -937,12 +1002,12 @@ def main(argv: list[str] | None = None) -> int:
             "per_image": per_image,
         }
 
-        if args.gate_negatives or args.shift_set:
-            dev_pairs = [p for p in pairs_all if p.split == "dev"][:args.limit]
         if args.gate_negatives:
-            result["gate"] = gate_negatives(dev_pairs, cfg, quiet=args.quiet)
+            result["gate"] = {"split": args.split, **gate_negatives(pairs, cfg, quiet=args.quiet)}
         if args.shift_set:
-            result["shift_set"] = shift_set_eval(dev_pairs, cfg, taus, quiet=args.quiet)
+            result["shift_set"] = {"split": args.split, **shift_set_eval(pairs, cfg, taus, quiet=args.quiet)}
+        if args.clean_set:
+            result["clean_set"] = {"split": args.split, **clean_set_eval(pairs, cfg)}
         if args.calibration_sim:
             result["calibration_sim"] = calibration_sim(
                 pairs, cfg, taus[0], quiet=args.quiet

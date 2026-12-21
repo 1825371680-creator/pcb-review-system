@@ -164,6 +164,6 @@ group20085/20085/20085293.jpg group20085/20085_not/20085293.txt
 | s07 | zero | 00041000 | 模板图自比对，期望 `no_candidate` |
 | s08 | regfail | 20085176 模板 + 13000169 待检 | 错配图对，期望 `registration_failed` |
 | s09 | regfail | 00041000 | 待检图水平平移 80 px，期望 `registration_failed` |
-| s10 | defect | 00041008 | 有已知未被算法框出的 pin_hole GT，用于演示人工补框 |
+| s10 | defect | 00041008 | 初版的漏检补框样例，新版可在候选 C0003 中复核同一针孔 |
 
 > `s10` 是可选样例（来自 dev 集中实际检测到的人工补框场景）；`s01`–`s09` 为必需样例。所有 `attribution` 字段均以此表为准写入 `data/samples/index.json`。
